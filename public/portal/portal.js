@@ -42,8 +42,13 @@ async function api(method, path, body) {
 }
 
 // ---------- Data yang dipakai bersama (di-cache selama halaman terbuka) ----------
-const cache = { profil: null, jadwal: null, teman: null, organisasi: null };
-
+const cache = {
+  profil: null,
+  jadwal: null,
+  matkul: {},
+  teman: null,
+  organisasi: null
+};
 async function profil(segarkan) {
   if (!cache.profil || segarkan) {
     const r = await api('GET', '/profil');
@@ -75,6 +80,24 @@ async function teman() {
 async function organisasi() {
   if (!cache.organisasi) cache.organisasi = await ambilOrganisasi((await profil()).nim);
   return cache.organisasi;
+}
+
+async function dataMatkul() {
+  const p = await profil();
+
+  // Mengambil semester dari kelas mahasiswa, misalnya TRPL 5B = semester 5
+  const semester = semesterDariKelas(p.kelas);
+
+  if (!semester) {
+    throw new Error('Semester mahasiswa tidak dapat ditentukan dari kelas.');
+  }
+
+  // Cache berdasarkan semester
+  if (!cache.matkul[semester]) {
+    cache.matkul[semester] = await ambilMatkul(semester);
+  }
+
+  return cache.matkul[semester];
 }
 
 function isiHeader(p) {
@@ -119,11 +142,19 @@ const HALAMAN = {
         <div id="kuliahHariIni"><div class="memuat">Memuat jadwal…</div></div>
       </div>`;
 
-    const [j, t] = await Promise.all([jadwal(), teman().catch(() => [])]);
-    const totalSks = [...new Map(j.data.map((s) => [s.kode, s.sks])).values()].reduce((a, b) => a + b, 0);
+    const [j, t, mkLive] = await Promise.all([
+      jadwal(),
+      teman().catch(() => []),
+      dataMatkul().catch(() => null),
+    ]);
+    const totalSks = mkLive
+      ? mkLive.data.reduce((a, mk) => a + (Number(mk.sks) || 0), 0)
+      : 0;
     $('statBeranda').innerHTML = [
       ['🎓', 'Kelas', esc(p.kelas)],
-      ['📚', 'Mata kuliah', `${new Set(j.data.map((s) => s.kode)).size} <small style="font-size:13px">(${totalSks} SKS)</small>`],
+      ['📚', 'Mata kuliah', mkLive
+        ? `${mkLive.data.length}${totalSks ? ` <small style="font-size:13px">(${totalSks} SKS)</small>` : ''}`
+        : '-'],
       ['👥', 'Teman sekelas', t.length ? t.length - 1 : '-'],
       ['🏢', 'Status', esc(p.status_akademik)],
     ].map(([ikon, label, nilai]) => `<div class="kartu stat"><div class="stat-ikon">${ikon}</div><div><small>${label}</small><b>${nilai}</b></div></div>`).join('');
@@ -193,27 +224,49 @@ const HALAMAN = {
   // ---------- Mata kuliah ----------
   async matkul() {
     const p = await profil();
-    konten.innerHTML = `<div class="judul-hal"><h1>Mata Kuliah</h1><p>Mata kuliah kelas ${esc(p.kelas)} semester ini beserta dosen pengampunya.</p></div>
-      <div class="kartu"><div class="memuat">Memuat mata kuliah…</div></div>`;
-    const j = await jadwal();
-    const mk = new Map();
-    j.data.forEach((s) => {
-      const ada = mk.get(s.kode) || { ...s, dosen: new Set(), pertemuan: [] };
-      if (s.dosen) ada.dosen.add(s.dosen);
-      ada.pertemuan.push(`${s.hari} ${s.mulai}`);
-      mk.set(s.kode, ada);
-    });
-    const daftar = [...mk.values()].sort((a, b) => a.matkul.localeCompare(b.matkul));
-    const total = daftar.reduce((a, m) => a + (m.sks || 0), 0);
+
+    konten.innerHTML = `
+      <div class="judul-hal">
+        <h1>Mata Kuliah</h1>
+        <p>Kelas ${esc(p.kelas)} • Semester ${semesterDariKelas(p.kelas)} • diambil langsung dari API Mata Kuliah.</p>
+      </div>
+      <div class="kartu"><div class="memuat">Memuat mata kuliah...</div></div>`;
+
+    const hasil = await dataMatkul();
+    const daftar = hasil.data;
+    const adaDosen = daftar.some((mk) => mk.dosen);
+    const adaSks = daftar.some((mk) => mk.sks);
+    const jumlahKolom = 5 + (adaDosen ? 1 : 0);
+
+    const isi = daftar.map((mk, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td class="mono">${tampil(mk.kode)}</td>
+        <td><b>${tampil(mk.nama)}</b></td>
+        <td>${tampil(mk.sks)}</td>
+        <td>${tampil(mk.tahunAkademik)}</td>
+        ${adaDosen ? `<td>${tampil(mk.dosen)}</td>` : ''}
+      </tr>`).join('');
+
+    const totalSks = daftar.reduce((t, mk) => t + (Number(mk.sks) || 0), 0);
+
     konten.querySelector('.kartu').innerHTML = `
-      <div class="kartu-judul"><h2>${daftar.length} mata kuliah • ${total} SKS</h2>${badgeSumber(j)}</div>
-      <div class="tabel-wrap"><table>
-        <thead><tr><th>Kode</th><th>Mata Kuliah</th><th>SKS</th><th>Dosen Pengampu</th><th>Jadwal</th></tr></thead>
-        <tbody>${daftar.map((m) => `<tr><td class="mono">${tampil(m.kode)}</td><td><b>${tampil(m.matkul)}</b></td>
-          <td>${tampil(m.sks)}</td><td>${tampil([...m.dosen].join(', '))}</td><td>${esc(m.pertemuan.join(', '))}</td></tr>`).join('')
-          || '<tr><td colspan="5" class="kosong">Belum ada data mata kuliah.</td></tr>'}</tbody>
-        <tfoot><tr><td colspan="2">Total</td><td>${total}</td><td colspan="2"></td></tr></tfoot>
-      </table></div>`;
+      <div class="kartu-judul">
+        <h2>${daftar.length} Mata Kuliah${adaSks ? ` • ${totalSks} SKS` : ''}</h2>
+        ${badgeSumber(hasil)}
+      </div>
+      <div class="tabel-wrap">
+        <table>
+          <thead><tr>
+            <th>No.</th><th>Kode</th><th>Mata Kuliah</th>
+            <th>SKS</th><th>Tahun Akademik</th>
+            ${adaDosen ? '<th>Dosen Pengampu</th>' : ''}
+          </tr></thead>
+          <tbody>
+            ${isi || `<tr><td colspan="${jumlahKolom}" class="kosong">Belum ada data mata kuliah.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
   },
 
   // ---------- Teman sekelas ----------
