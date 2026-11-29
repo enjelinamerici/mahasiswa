@@ -252,6 +252,33 @@ const HALAMAN = {
         : '<div class="kosong">Anda belum tercatat sebagai anggota organisasi mana pun.</div>'}`;
   },
 
+  // ---------- Dosen ----------
+  async dosen() {
+    konten.innerHTML = `<div class="judul-hal"><h1>Dosen</h1><p>Daftar dosen dari API Dosen (kelompok 4).</p></div>
+      <div class="kartu"><div class="memuat">Memuat dosen…</div></div>`;
+    const d = await ambilDosen();
+    const kartu = konten.querySelector('.kartu');
+    if (d.sumber === 'error') {
+      kartu.innerHTML = `<div class="info merah">Gagal mengambil data dosen: ${esc(d.pesan)}.
+        <a href="#" onclick="location.reload();return false">Coba lagi</a></div>`;
+      return;
+    }
+    kartu.innerHTML = `<div class="kartu-judul"><h2>${d.data.length} dosen</h2>${badgeSumber(d)}</div>
+      <input class="input" id="cariDosen" placeholder="Cari nama atau kode dosen…" style="margin-bottom:14px">
+      <div class="tabel-wrap"><table>
+        <thead><tr><th>Kode</th><th>Nama Dosen</th></tr></thead>
+        <tbody id="isiDosen"></tbody>
+      </table></div>`;
+    const gambar = (kata) => {
+      const k = kata.toLowerCase();
+      const hasil = d.data.filter((x) => x.nama.toLowerCase().includes(k) || x.kode.toLowerCase().includes(k));
+      $('isiDosen').innerHTML = hasil.map((x) => `<tr><td class="mono">${tampil(x.kode)}</td><td><b>${tampil(x.nama)}</b></td></tr>`).join('')
+        || '<tr><td colspan="2" class="kosong">Tidak ditemukan.</td></tr>';
+    };
+    gambar('');
+    $('cariDosen').addEventListener('input', (e) => gambar(e.target.value.trim()));
+  },
+
   // ---------- Akun ----------
   async akun() {
     const p = await profil();
@@ -421,6 +448,18 @@ async function kirimDenganTombol(btn, fn) {
   btn.disabled = true; btn.textContent = 'Menyimpan…';
   try { await fn(); } finally { btn.disabled = false; btn.textContent = teks; }
 }
+
+// ---------- Menu Dosen (ditambahkan lewat kode) ----------
+(function tambahMenuDosen() {
+  const nav = document.querySelector('.nav');
+  if (!nav || nav.querySelector('[data-hal="dosen"]')) return;
+  const a = document.createElement('a');
+  a.href = '#dosen';
+  a.dataset.hal = 'dosen';
+  a.textContent = 'Dosen';
+  const org = nav.querySelector('[data-hal="organisasi"]');
+  if (org) org.after(a); else nav.appendChild(a);
+})();
 
 // ---------- Navigasi ----------
 async function render() {

@@ -24,13 +24,20 @@ const INTEGRASI = {
     url: '',   // cth: 'http://192.168.1.21:8080/api/v1/anggota'  (dipanggil dengan ?nim=2405181042)
     token: '',
   },
+  dosen: {
+    mode: 'live',
+    nama: 'API Dosen',
+    url: 'https://api-data-dosen-trpl-kelompok-4.hostless.app/api/dosen',
+    token: '',
+  },
 };
 
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
 // ---------- Pemanggil API kelompok lain ----------
 async function ambilEksternal(cfg, query) {
-  const url = cfg.url + (cfg.url.includes('?') ? '&' : '?') + new URLSearchParams(query);
+  const qs = new URLSearchParams(query).toString();
+  const url = qs ? cfg.url + (cfg.url.includes('?') ? '&' : '?') + qs : cfg.url;
   const res = await fetch(url, { headers: cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {} });
   if (!res.ok) throw new Error(cfg.nama + ' menjawab HTTP ' + res.status);
   const json = await res.json();
@@ -63,6 +70,14 @@ function normalisasiOrganisasi(o) {
     organisasi: String(pilih(o, 'nama_organisasi', 'organisasi', 'nama_ormawa', 'nama_ukm', 'ukm', 'nama')),
     jabatan: String(pilih(o, 'jabatan', 'posisi', 'divisi', 'role') || 'Anggota'),
     periode: String(pilih(o, 'periode', 'tahun', 'angkatan')),
+  };
+}
+
+function normalisasiDosen(o) {
+  return {
+    id: String(pilih(o, 'id_dosen', 'id')),
+    kode: String(pilih(o, 'kode_dosen', 'kode')),
+    nama: String(pilih(o, 'nama', 'nama_dosen')).trim(),
   };
 }
 
@@ -126,4 +141,14 @@ async function ambilOrganisasi(nim) {
     return { sumber: 'live', nama: cfg.nama, data: rows.map(normalisasiOrganisasi) };
   }
   return { sumber: 'simulasi', nama: cfg.nama, data: organisasiSimulasi(nim) };
+}
+
+async function ambilDosen() {
+  const cfg = INTEGRASI.dosen;
+  try {
+    const rows = await ambilEksternal(cfg, {});
+    return { sumber: 'live', nama: cfg.nama, data: rows.map(normalisasiDosen) };
+  } catch (e) {
+    return { sumber: 'error', nama: cfg.nama, data: [], pesan: e.message };
+  }
 }
