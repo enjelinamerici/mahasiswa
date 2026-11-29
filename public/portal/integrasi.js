@@ -11,20 +11,36 @@
  * dan mengizinkan CORS. Fungsi normalisasi di bawah menerima beberapa
  * kemungkinan nama field, jadi format JSON mereka tidak harus sama persis.
  * ===================================================================== */
+
 const INTEGRASI = {
   jadwal: {
     mode: 'simulasi',
     nama: 'API Jadwal',
-    url: '',   // cth: 'http://192.168.1.20:8080/api/v1/jadwal'  (dipanggil dengan ?kelas=TRPL 5B)
+    url: '',
     token: '',
   },
   ormawa: {
     mode: 'simulasi',
     nama: 'API Ormawa',
-    url: '',   // cth: 'http://192.168.1.21:8080/api/v1/anggota'  (dipanggil dengan ?nim=2405181042)
+    url: '',
+    token: '',
+  },
+  matkul: {
+    mode: 'live',
+    nama: 'API Mata Kuliah Kelompok 3',
+    // Lewat perantara PHP (public/api-matkul.php) karena API aslinya tidak mengizinkan CORS
+    url: '/api-matkul.php',
+    token: '',
+  },
+  dosen: {
+    mode: 'live',
+    nama: 'API Dosen Kelompok 4',
+    // Lewat perantara PHP (public/api-dosen.php)
+    url: '/api-dosen.php',
     token: '',
   },
 };
+
 
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
@@ -126,4 +142,69 @@ async function ambilOrganisasi(nim) {
     return { sumber: 'live', nama: cfg.nama, data: rows.map(normalisasiOrganisasi) };
   }
   return { sumber: 'simulasi', nama: cfg.nama, data: organisasiSimulasi(nim) };
+}
+
+// ---------- Integrasi API Mata Kuliah Kelompok 3 ----------
+async function ambilMatkul(semester = null) {
+  const cfg = INTEGRASI.matkul;
+
+  if (cfg.mode !== 'live' || !cfg.url) {
+    throw new Error('API Mata Kuliah belum dikonfigurasi');
+  }
+
+  // cfg.url = '/api-matkul.php' (perantara PHP), bukan alamat rf.gd langsung
+  const url = semester ? `${cfg.url}?semester=${semester}` : cfg.url;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error('API Mata Kuliah HTTP ' + response.status);
+  }
+
+  const hasil = await response.json();
+  if (hasil.status !== true) {
+    throw new Error('Data Mata Kuliah gagal diambil');
+  }
+
+  const daftar = (hasil.data || []).map((mk) => ({
+      id: mk.id,
+      kode: mk.kode_matkul,
+      nama: mk.nama_matkul,
+      semester: mk.semester,
+      tahunAkademik: mk.tahun_akademik,
+      sks: mk.sks != null && mk.sks !== '' ? Number(mk.sks) : null,
+      kodeDosen: String(pilih(mk, 'kode_dosen', 'id_dosen')),
+      dosen: String(pilih(mk, 'nama_dosen', 'dosen_pengampu', 'dosen')),
+  }));
+
+  await lengkapiDosen(daftar);
+  return { sumber: 'live', nama: cfg.nama, data: daftar };
+}
+
+// ---------- Integrasi API Dosen Kelompok 4 ----------
+// Mengubah kode dosen (misal "D002") menjadi nama asli dari API Dosen.
+// Baru bekerja kalau API Mata Kuliah mengirim kode_dosen; kalau tidak, dilewati diam-diam.
+let cacheDosen = null;
+async function ambilDosen() {
+  if (cacheDosen) return cacheDosen;
+  const cfg = INTEGRASI.dosen;
+  if (cfg.mode !== 'live' || !cfg.url) return {};
+  const res = await fetch(cfg.url);
+  if (!res.ok) throw new Error('API Dosen HTTP ' + res.status);
+  const json = await res.json();
+  const peta = {};
+  (json.data || []).forEach((d) => { peta[String(d.kode_dosen).trim().toUpperCase()] = d.nama; });
+  cacheDosen = peta;
+  return peta;
+}
+
+async function lengkapiDosen(daftarMatkul) {
+  if (!daftarMatkul.some((mk) => mk.kodeDosen)) return;
+  try {
+    const peta = await ambilDosen();
+    daftarMatkul.forEach((mk) => {
+      if (mk.kodeDosen && !mk.dosen) mk.dosen = peta[mk.kodeDosen.trim().toUpperCase()] || '';
+    });
+  } catch (e) {
+    console.warn('Nama dosen tidak bisa dimuat:', e.message);
+  }
 }
