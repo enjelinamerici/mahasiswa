@@ -32,13 +32,6 @@ const INTEGRASI = {
     url: '/api-matkul.php',
     token: '',
   },
-  dosen: {
-    mode: 'live',
-    nama: 'API Dosen Kelompok 4',
-    // Lewat perantara PHP (public/api-dosen.php)
-    url: '/api-dosen.php',
-    token: '',
-  },
 };
 
 
@@ -176,35 +169,5 @@ async function ambilMatkul(semester = null) {
       dosen: String(pilih(mk, 'nama_dosen', 'dosen_pengampu', 'dosen')),
   }));
 
-  await lengkapiDosen(daftar);
   return { sumber: 'live', nama: cfg.nama, data: daftar };
-}
-
-// ---------- Integrasi API Dosen Kelompok 4 ----------
-// Mengubah kode dosen (misal "D002") menjadi nama asli dari API Dosen.
-// Baru bekerja kalau API Mata Kuliah mengirim kode_dosen; kalau tidak, dilewati diam-diam.
-let cacheDosen = null;
-async function ambilDosen() {
-  if (cacheDosen) return cacheDosen;
-  const cfg = INTEGRASI.dosen;
-  if (cfg.mode !== 'live' || !cfg.url) return {};
-  const res = await fetch(cfg.url);
-  if (!res.ok) throw new Error('API Dosen HTTP ' + res.status);
-  const json = await res.json();
-  const peta = {};
-  (json.data || []).forEach((d) => { peta[String(d.kode_dosen).trim().toUpperCase()] = d.nama; });
-  cacheDosen = peta;
-  return peta;
-}
-
-async function lengkapiDosen(daftarMatkul) {
-  if (!daftarMatkul.some((mk) => mk.kodeDosen)) return;
-  try {
-    const peta = await ambilDosen();
-    daftarMatkul.forEach((mk) => {
-      if (mk.kodeDosen && !mk.dosen) mk.dosen = peta[mk.kodeDosen.trim().toUpperCase()] || '';
-    });
-  } catch (e) {
-    console.warn('Nama dosen tidak bisa dimuat:', e.message);
-  }
 }
