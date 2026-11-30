@@ -1,0 +1,2148 @@
+{
+  "info": {
+    "_postman_id": "0b7c1f0e-1d2a-4c3b-9a8e-123456789002",
+    "name": "API Mahasiswa TRPL C",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Autentikasi",
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"token_admin\", pm.response.json().data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_admin}}\",\n  \"password\": \"{{pass_admin}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"token_operator\", pm.response.json().data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_operator}}\",\n  \"password\": \"{{pass_operator}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login mahasiswa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"token_mahasiswa\", pm.response.json().data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_mahasiswa}}\",\n  \"password\": \"{{pass_mahasiswa}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login service (kelompok lain)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"token_service\", pm.response.json().data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_service}}\",\n  \"password\": \"{{pass_service}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login gagal (password salah) -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_admin}}\",\n  \"password\": \"salah-total\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login tanpa password -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{user_admin}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Mahasiswa (Web Admin)",
+      "item": [
+        {
+          "name": "Daftar mahasiswa (pagination)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa?page=1&limit=10",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar mahasiswa filter kelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa?kelas=TRPL 1A&page=1&limit=5",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "kelas",
+                  "value": "TRPL 1A"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah mahasiswa (transaksi + buat akun) -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200 || pm.response.code === 201) { pm.collectionVariables.set(\"version\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"{{nim_uji}}\",\n  \"nama\": \"Mahasiswa Uji Postman\",\n  \"jenis_kelamin\": \"P\",\n  \"email\": \"uji.postman@students.polmed.ac.id\",\n  \"kelas_id\": 1,\n  \"angkatan\": 2026,\n  \"status_akademik\": \"Aktif\",\n  \"tempat_lahir\": \"Medan\",\n  \"tanggal_lahir\": \"2007-01-15\",\n  \"agama_id\": 1,\n  \"no_telepon\": \"081234567890\",\n  \"cita_cita\": \"Software Engineer\",\n  \"alamat_ktp\": \"Jl. Almamater No. 1, Kec. Medan Baru, Kota Medan, Sumatera Utara\",\n  \"alamat_domisili\": \"Jl. Almamater No. 1, Kec. Medan Baru, Kota Medan, Sumatera Utara\",\n  \"nama_orang_tua\": \"Orang Tua Uji\",\n  \"no_telepon_orang_tua\": \"081298765432\",\n  \"alamat_orang_tua\": \"Jl. Almamater No. 1, Kec. Medan Baru, Kota Medan, Sumatera Utara\",\n  \"hobi\": [\n    \"Membaca\",\n    \"Voli\"\n  ],\n  \"bahasa\": [\n    \"Bahasa Indonesia\",\n    \"Bahasa Inggris\"\n  ],\n  \"keahlian\": [\n    \"PHP\",\n    \"PostgreSQL\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah NIM yang sama lagi -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"{{nim_uji}}\",\n  \"nama\": \"Duplikat\",\n  \"jenis_kelamin\": \"P\",\n  \"email\": \"uji.postman2@students.polmed.ac.id\",\n  \"kelas_id\": 1,\n  \"angkatan\": 2026,\n  \"tempat_lahir\": \"Medan\",\n  \"tanggal_lahir\": \"2007-01-15\",\n  \"agama_id\": 1\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah data tidak valid -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"123\",\n  \"nama\": \"\",\n  \"jenis_kelamin\": \"X\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detail mahasiswa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200 || pm.response.code === 201) { pm.collectionVariables.set(\"version\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah mahasiswa (pakai version) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200 || pm.response.code === 201) { pm.collectionVariables.set(\"version\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{version}}\",\n  \"cita_cita\": \"Data Engineer\",\n  \"hobi\": [\n    \"Membaca\",\n    \"Menulis\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah dengan version lama -> 409 (konflik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"cita_cita\": \"Konflik\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pindah kelas (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kelas_id\": 2\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}/kelas",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}",
+                "kelas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detail NIM tidak ada -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/2600000000",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "2600000000"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Referensi",
+      "item": [
+        {
+          "name": "Daftar kelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/kelas",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "kelas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mahasiswa per kelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/kelas/1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "kelas",
+                "1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar agama",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/agama",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "agama"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar suku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/suku",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "suku"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Statistik (Web Admin)",
+      "item": [
+        {
+          "name": "Statistik keseluruhan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/statistik",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "statistik"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistik per angkatan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/statistik?angkatan=2026",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "statistik"
+              ],
+              "query": [
+                {
+                  "key": "angkatan",
+                  "value": "2026"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Drilldown: tidak tinggal bersama ortu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/statistik/mahasiswa?kategori=tinggal_bersama_ortu&nilai=tidak",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "statistik",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "tinggal_bersama_ortu"
+                },
+                {
+                  "key": "nilai",
+                  "value": "tidak"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Drilldown: kota asal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/statistik/mahasiswa?kategori=kota_asal&nilai=Kota Tebing Tinggi",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "statistik",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "kota_asal"
+                },
+                {
+                  "key": "nilai",
+                  "value": "Kota Tebing Tinggi"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Drilldown kategori asing -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/statistik/mahasiswa?kategori=password&nilai=x",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "statistik",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "password"
+                },
+                {
+                  "key": "nilai",
+                  "value": "x"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Portal Mahasiswa (App 2)",
+      "item": [
+        {
+          "name": "Profil saya",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"version_profil\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/profil",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "profil"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah profil sendiri -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"version_profil\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{version_profil}}\",\n  \"cita_cita\": \"Backend Developer\",\n  \"hobi\": [\n    \"Membaca\",\n    \"Futsal\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/profil",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "profil"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah nama/NIM sendiri -> 422 (khusus admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{version_profil}}\",\n  \"nama\": \"Ganti Nama\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/profil",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "profil"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Teman sekelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Intip mahasiswa lain -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_lain}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_lain}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mahasiswa coba tambah data -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"2600000001\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ganti password (konfirmasi salah) -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mahasiswa}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password_lama\": \"{{pass_mahasiswa}}\",\n  \"password_baru\": \"passwordbaru123\",\n  \"konfirmasi_password\": \"beda\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/akun/password",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "akun",
+                "password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Integrasi (untuk kelompok lain)",
+      "item": [
+        {
+          "name": "Daftar kelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/integrasi/kelas",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "integrasi",
+                "kelas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar mahasiswa publik + filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/integrasi/mahasiswa?kelas=TRPL 1A&angkatan=2026&page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "integrasi",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "kelas",
+                  "value": "TRPL 1A"
+                },
+                {
+                  "key": "angkatan",
+                  "value": "2026"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cari nama",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/integrasi/mahasiswa?nama=sari",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "integrasi",
+                "mahasiswa"
+              ],
+              "query": [
+                {
+                  "key": "nama",
+                  "value": "sari"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detail publik per NIM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/integrasi/mahasiswa/{{nim_lain}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "integrasi",
+                "mahasiswa",
+                "{{nim_lain}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rekap per kelas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/integrasi/rekap",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "integrasi",
+                "rekap"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Service baca data lengkap -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_service}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Uji keamanan",
+      "item": [
+        {
+          "name": "Tanpa token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Token palsu -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_palsu}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Operator hapus data -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_operator}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rate limit login (kirim +-6x cepat) -> 429",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Ada header Retry-After\", () => pm.response.to.have.header(\"Retry-After\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"uji-ratelimit\",\n  \"password\": \"salah\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Bersih-bersih",
+      "item": [
+        {
+          "name": "Hapus mahasiswa uji (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus lagi -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "user_admin",
+      "value": "admin"
+    },
+    {
+      "key": "pass_admin",
+      "value": "-"
+    },
+    {
+      "key": "user_operator",
+      "value": "operator"
+    },
+    {
+      "key": "pass_operator",
+      "value": "-"
+    },
+    {
+      "key": "user_mahasiswa",
+      "value": "NIM_KAMU"
+    },
+    {
+      "key": "pass_mahasiswa",
+      "value": "DDMMYYYY"
+    },
+    {
+      "key": "user_service",
+      "value": "svc_jadwal"
+    },
+    {
+      "key": "pass_service",
+      "value": "-"
+    },
+    {
+      "key": "nim_uji",
+      "value": "2699999901"
+    },
+    {
+      "key": "nim_lain",
+      "value": "NIM_MAHASISWA_LAIN"
+    },
+    {
+      "key": "token_admin",
+      "value": "-"
+    },
+    {
+      "key": "token_operator",
+      "value": "-"
+    },
+    {
+      "key": "token_mahasiswa",
+      "value": "-"
+    },
+    {
+      "key": "token_service",
+      "value": "-"
+    },
+    {
+      "key": "token_palsu",
+      "value": "eyJhbGciOiJIUzI1NiJ9.palsu.palsu"
+    },
+    {
+      "key": "version",
+      "value": "1"
+    },
+    {
+      "key": "version_profil",
+      "value": "1"
+    }
+  ]
+}
