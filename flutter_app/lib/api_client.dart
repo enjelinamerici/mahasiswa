@@ -18,7 +18,7 @@ class ApiException implements Exception {
 
 class ApiClient {
   static const _kunciToken = 'portal_token';
-  static const _batasWaktu = Duration(seconds: 15);
+  static const _batasWaktu = Duration(seconds: 60);
 
   // ---------- Token ----------
   static Future<String?> token() async {
