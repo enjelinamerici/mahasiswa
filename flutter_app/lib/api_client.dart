@@ -92,7 +92,8 @@ class ApiClient {
     final data = json['data'];
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
-// ---------- Ubah profil ----------
+
+  // ---------- Ubah profil ----------
   // Mengirim PUT /api/v1/profil. Data WAJIB berisi 'version' dari profil terakhir.
   static Future<Map<String, dynamic>> ubahProfil(Map<String, dynamic> data) async {
     final token = await ApiClient.token();
@@ -127,6 +128,7 @@ class ApiClient {
     final hasil = json['data'];
     return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
   }
+
   // ---------- Mata kuliah (lewat perantara api-matkul.php) ----------
   static Future<List<Map<String, dynamic>>> matkul(int semester) async {
     final res = await _kirim(() => http.get(
@@ -141,5 +143,65 @@ class ApiClient {
     final data = json['data'];
     if (data is! List) return [];
     return data.whereType<Map<String, dynamic>>().toList();
+  }
+
+  // ---------- Teman sekelas ----------
+  // GET /api/v1/mahasiswa. Untuk role mahasiswa, server hanya mengirim teman satu kelas.
+  static Future<List<Map<String, dynamic>>> temanSekelas() async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.get(
+    Uri.parse('$baseUrl/api/v1/mahasiswa?limit=100'),          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat teman sekelas', res.statusCode);
+    }
+    var data = json['data'];
+    if (data is Map) {
+      // jaga-jaga kalau datanya dibungkus (misalnya paginasi)
+      data = data['items'] ?? data['data'] ?? data['mahasiswa'];
+    }
+    if (data is! List) return [];
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
+
+  // ---------- Ganti password ----------
+  // PUT /api/v1/akun/password
+  static Future<void> gantiPassword(String lama, String baru, String konfirmasi) async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.put(
+          Uri.parse('$baseUrl/api/v1/akun/password'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode({
+            'password_lama': lama,
+            'password_baru': baru,
+            'konfirmasi_password': konfirmasi,
+          }),
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    if (res.statusCode != 200) {
+      final json = _decode(res);
+      final errors = json['errors'];
+      final rincian = errors is Map ? errors.values.join('\n') : '';
+      throw ApiException(
+        [json['message']?.toString() ?? 'Gagal mengganti password', rincian].where((s) => s.isNotEmpty).join('\n'),
+        res.statusCode,
+      );
+    }
   }
 }
