@@ -1,8 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'pages/ganti_password_page.dart';
 import 'pages/matkul_page.dart';
 import 'pages/profil_page.dart';
+import 'pages/teman_page.dart';
 import 'widgets/pesan_error.dart';
 
 void main() => runApp(const PortalApp());
@@ -149,7 +151,7 @@ class _LoginPageState extends State<LoginPage> {
 }
 
 // =====================================================================
-// BERANDA (Profil + Mata Kuliah)
+// BERANDA (Profil + Mata Kuliah + Teman)
 // =====================================================================
 class BerandaPage extends StatefulWidget {
   const BerandaPage({super.key});
@@ -196,13 +198,21 @@ class _BerandaPageState extends State<BerandaPage> {
 
         final p = snap.data!;
         final halaman = [
-         ProfilTab(profil: p, onTersimpan: _muatUlang),
+          ProfilTab(profil: p, onTersimpan: _muatUlang),
           MatkulTab(kelas: p['kelas']?.toString() ?? ''),
+          const TemanTab(),
         ];
         return Scaffold(
           appBar: AppBar(
-            title: Text(_tab == 0 ? 'Profil Saya' : 'Mata Kuliah'),
+            title: Text(const ['Profil Saya', 'Mata Kuliah', 'Teman Sekelas'][_tab]),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.lock_reset),
+                tooltip: 'Ganti password',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const GantiPasswordPage()),
+                ),
+              ),
               IconButton(icon: const Icon(Icons.logout), tooltip: 'Keluar', onPressed: _keluar),
             ],
           ),
@@ -213,6 +223,7 @@ class _BerandaPageState extends State<BerandaPage> {
             destinations: const [
               NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
               NavigationDestination(icon: Icon(Icons.menu_book), label: 'Mata Kuliah'),
+              NavigationDestination(icon: Icon(Icons.group), label: 'Teman'),
             ],
           ),
         );
