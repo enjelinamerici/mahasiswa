@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'pages/edit_profil_page.dart';
 
 void main() => runApp(const PortalApp());
 
@@ -193,7 +194,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
         final p = snap.data!;
         final halaman = [
-          ProfilTab(profil: p),
+         ProfilTab(profil: p, onTersimpan: _muatUlang),
           MatkulTab(kelas: p['kelas']?.toString() ?? ''),
         ];
         return Scaffold(
@@ -245,8 +246,9 @@ class PesanError extends StatelessWidget {
 
 // ---------- Tab Profil ----------
 class ProfilTab extends StatelessWidget {
-  final Map<String, dynamic> profil;
-  const ProfilTab({super.key, required this.profil});
+final Map<String, dynamic> profil;
+  final VoidCallback onTersimpan;
+  const ProfilTab({super.key, required this.profil, required this.onTersimpan});
 
   String _nilai(String kunci) {
     final v = profil[kunci];
@@ -262,6 +264,8 @@ class ProfilTab extends StatelessWidget {
       ('Status akademik', _nilai('status_akademik')),
       ('Email', _nilai('email')),
       ('No. telepon', _nilai('no_telepon')),
+       ('Cita-cita', _nilai('cita_cita')),
+      ('Alamat domisili', _nilai('alamat_domisili')),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -287,6 +291,17 @@ class ProfilTab extends StatelessWidget {
         const SizedBox(height: 8),
         for (final (label, nilai) in baris)
           ListTile(title: Text(label, style: Theme.of(context).textTheme.bodySmall), subtitle: Text(nilai)),
+      const SizedBox(height: 16),
+        FilledButton.icon(
+          icon: const Icon(Icons.edit),
+          label: const Text('Edit profil'),
+          onPressed: () async {
+            final tersimpan = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => EditProfilPage(profil: profil)),
+            );
+            if (tersimpan == true) onTersimpan();
+          },
+        ),
       ],
     );
   }
