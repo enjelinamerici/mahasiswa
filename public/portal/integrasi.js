@@ -32,6 +32,13 @@ const INTEGRASI = {
     url: '/api-matkul.php',
     token: '',
   },
+  dosen: {
+    mode: 'live',
+    nama: 'API Dosen Kelompok 4',
+    // Lewat perantara PHP (public/api-dosen.php) karena API aslinya tidak mengizinkan CORS
+    url: '/api-dosen.php',
+    token: '',
+  },
 };
 
 
@@ -39,7 +46,8 @@ const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
 // ---------- Pemanggil API kelompok lain ----------
 async function ambilEksternal(cfg, query) {
-  const url = cfg.url + (cfg.url.includes('?') ? '&' : '?') + new URLSearchParams(query);
+  const qs = new URLSearchParams(query).toString();
+  const url = qs ? cfg.url + (cfg.url.includes('?') ? '&' : '?') + qs : cfg.url;
   const res = await fetch(url, { headers: cfg.token ? { Authorization: 'Bearer ' + cfg.token } : {} });
   if (!res.ok) throw new Error(cfg.nama + ' menjawab HTTP ' + res.status);
   const json = await res.json();
@@ -137,6 +145,48 @@ async function ambilOrganisasi(nim) {
   return { sumber: 'simulasi', nama: cfg.nama, data: organisasiSimulasi(nim) };
 }
 
+// ---------- Integrasi API Dosen Kelompok 4 ----------
+function normalisasiDosen(o) {
+  return {
+    id: String(pilih(o, 'id_dosen', 'id')),
+    kode: String(pilih(o, 'kode_dosen', 'kode')),
+    nama: String(pilih(o, 'nama', 'nama_dosen')).trim(),
+  };
+}
+
+async function ambilDosen() {
+  const cfg = INTEGRASI.dosen;
+  try {
+    const rows = await ambilEksternal(cfg, {});
+    return { sumber: 'live', nama: cfg.nama, data: rows.map(normalisasiDosen) };
+  } catch (e) {
+    return { sumber: 'error', nama: cfg.nama, data: [], pesan: e.message };
+  }
+}
+
+// Mengubah kode dosen (cth. D004) di data mata kuliah menjadi nama dosen asli
+// dari API Dosen. Kalau API Mata Kuliah sudah mengirim nama dosen, nama itu
+// dipakai apa adanya. Kalau API Dosen gagal, data matkul tetap tampil tanpa dosen.
+// Satu matkul boleh punya beberapa kode dosen, dipisah koma (cth. "D004,D007").
+async function lengkapiDosenMatkul(hasil) {
+  if (!hasil.data.some((mk) => mk.kodeDosen && !mk.dosen)) return hasil;
+  const d = await ambilDosen();
+  if (d.sumber !== 'live') return hasil;
+  const peta = new Map();
+  d.data.forEach((x) => {
+    if (x.kode) peta.set(x.kode.toUpperCase(), x.nama);
+    if (x.id) peta.set(x.id, x.nama);
+  });
+  hasil.data.forEach((mk) => {
+    if (mk.dosen || !mk.kodeDosen) return;
+    const nama = mk.kodeDosen.split(',')
+      .map((k) => peta.get(k.trim().toUpperCase()))
+      .filter(Boolean);
+    if (nama.length) mk.dosen = nama.join(', ');
+  });
+  return hasil;
+}
+
 // ---------- Integrasi API Mata Kuliah Kelompok 3 ----------
 async function ambilMatkul(semester = null) {
   const cfg = INTEGRASI.matkul;
@@ -169,5 +219,5 @@ async function ambilMatkul(semester = null) {
       dosen: String(pilih(mk, 'nama_dosen', 'dosen_pengampu', 'dosen')),
   }));
 
-  return { sumber: 'live', nama: cfg.nama, data: daftar };
+  return lengkapiDosenMatkul({ sumber: 'live', nama: cfg.nama, data: daftar });
 }
