@@ -1,0 +1,111 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'config.dart';
+
+class ApiException implements Exception {
+  final String message;
+  final int? status;
+  ApiException(this.message, [this.status]);
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  static const _kunciToken = 'portal_token';
+  static const _batasWaktu = Duration(seconds: 15);
+
+  // ---------- Token ----------
+  static Future<String?> token() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kunciToken);
+  }
+
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kunciToken);
+  }
+
+  // ---------- Pembantu ----------
+  static Map<String, dynamic> _decode(http.Response res) {
+    try {
+      final hasil = jsonDecode(res.body);
+      if (hasil is Map<String, dynamic>) return hasil;
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<http.Response> _kirim(Future<http.Response> Function() aksi) async {
+    try {
+      return await aksi().timeout(_batasWaktu);
+    } on TimeoutException {
+      throw ApiException('Server tidak merespons. Cek koneksi dan alamat server.');
+    } on SocketException {
+      throw ApiException('Tidak bisa terhubung ke server. Pastikan server menyala dan HP satu Wi-Fi dengan laptop.');
+    } on http.ClientException {
+      throw ApiException('Tidak bisa terhubung ke server.');
+    }
+  }
+
+  // ---------- Login ----------
+  static Future<void> login(String username, String password) async {
+    final res = await _kirim(() => http.post(
+          Uri.parse('$baseUrl/api/v1/auth/login'),
+          headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+          body: jsonEncode({'username': username, 'password': password}),
+        ));
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Login gagal', res.statusCode);
+    }
+    final data = json['data'];
+    final token = data is Map ? data['token']?.toString() : null;
+    if (token == null || token.isEmpty) {
+      throw ApiException('Respons login tidak berisi token.');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kunciToken, token);
+  }
+
+  // ---------- Profil ----------
+  static Future<Map<String, dynamic>> profil() async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl/api/v1/profil'),
+          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat profil', res.statusCode);
+    }
+    final data = json['data'];
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  // ---------- Mata kuliah (lewat perantara api-matkul.php) ----------
+  static Future<List<Map<String, dynamic>>> matkul(int semester) async {
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl/api-matkul.php?semester=$semester'),
+          headers: {'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 404) return [];
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat mata kuliah', res.statusCode);
+    }
+    final data = json['data'];
+    if (data is! List) return [];
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
+}

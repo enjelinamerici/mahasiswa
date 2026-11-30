@@ -1,122 +1,366 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'api_client.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+void main() => runApp(const PortalApp());
 
-  // This widget is the root of your application.
+class PortalApp extends StatelessWidget {
+  const PortalApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Portal Mahasiswa TRPL',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6D28D9)),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const GerbangAwal(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+/// Cek apakah sudah ada token tersimpan, lalu arahkan ke Login atau Beranda.
+class GerbangAwal extends StatelessWidget {
+  const GerbangAwal({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: ApiClient.token(),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        return snap.data == null ? const LoginPage() : const BerandaPage();
+      },
+    );
+  }
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+// =====================================================================
+// LOGIN
+// =====================================================================
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
-  void _incrementCounter() {
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _nim = TextEditingController();
+  final _password = TextEditingController();
+  bool _memuat = false;
+  bool _sembunyi = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nim.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _masuk() async {
+    if (_nim.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'NIM dan password wajib diisi.');
+      return;
+    }
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _memuat = true;
+      _error = null;
     });
+    try {
+      await ApiClient.login(_nim.text.trim(), _password.text);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const BerandaPage()),
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _memuat = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.school, size: 64, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(height: 12),
+                  Text('Portal Mahasiswa',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  const Text('Teknologi Rekayasa Perangkat Lunak', textAlign: TextAlign.center),
+                  const SizedBox(height: 32),
+                  TextField(
+                    controller: _nim,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: 'NIM', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _password,
+                    obscureText: _sembunyi,
+                    onSubmitted: (_) => _masuk(),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(_sembunyi ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => setState(() => _sembunyi = !_sembunyi),
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _memuat ? null : _masuk,
+                    child: _memuat
+                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Masuk'),
+                  ),
+                ],
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// BERANDA (Profil + Mata Kuliah)
+// =====================================================================
+class BerandaPage extends StatefulWidget {
+  const BerandaPage({super.key});
+
+  @override
+  State<BerandaPage> createState() => _BerandaPageState();
+}
+
+class _BerandaPageState extends State<BerandaPage> {
+  int _tab = 0;
+  late Future<Map<String, dynamic>> _profil = ApiClient.profil();
+
+  void _muatUlang() => setState(() => _profil = ApiClient.profil());
+
+  Future<void> _keluar() async {
+    await ApiClient.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _profil,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (snap.hasError) {
+          final e = snap.error;
+          // Sesi berakhir: kembali ke Login
+          if (e is ApiException && e.status == 401) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _keluar());
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          return Scaffold(
+            appBar: AppBar(title: const Text('Portal Mahasiswa')),
+            body: PesanError(pesan: e.toString(), ulangi: _muatUlang),
+          );
+        }
+
+        final p = snap.data!;
+        final halaman = [
+          ProfilTab(profil: p),
+          MatkulTab(kelas: p['kelas']?.toString() ?? ''),
+        ];
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(_tab == 0 ? 'Profil Saya' : 'Mata Kuliah'),
+            actions: [
+              IconButton(icon: const Icon(Icons.logout), tooltip: 'Keluar', onPressed: _keluar),
+            ],
+          ),
+          body: halaman[_tab],
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
+              NavigationDestination(icon: Icon(Icons.menu_book), label: 'Mata Kuliah'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class PesanError extends StatelessWidget {
+  final String pesan;
+  final VoidCallback ulangi;
+  const PesanError({super.key, required this.pesan, required this.ulangi});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48),
+            const SizedBox(height: 12),
+            Text(pesan, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: ulangi, child: const Text('Coba lagi')),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+    );
+  }
+}
+
+// ---------- Tab Profil ----------
+class ProfilTab extends StatelessWidget {
+  final Map<String, dynamic> profil;
+  const ProfilTab({super.key, required this.profil});
+
+  String _nilai(String kunci) {
+    final v = profil[kunci];
+    return (v == null || v.toString().isEmpty) ? '-' : v.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baris = <(String, String)>[
+      ('NIM', _nilai('nim')),
+      ('Kelas', _nilai('kelas')),
+      ('Angkatan', _nilai('angkatan')),
+      ('Status akademik', _nilai('status_akademik')),
+      ('Email', _nilai('email')),
+      ('No. telepon', _nilai('no_telepon')),
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  child: Text(_nilai('nama').substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 22)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(_nilai('nama'),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final (label, nilai) in baris)
+          ListTile(title: Text(label, style: Theme.of(context).textTheme.bodySmall), subtitle: Text(nilai)),
+      ],
+    );
+  }
+}
+
+// ---------- Tab Mata Kuliah ----------
+class MatkulTab extends StatefulWidget {
+  final String kelas;
+  const MatkulTab({super.key, required this.kelas});
+
+  @override
+  State<MatkulTab> createState() => _MatkulTabState();
+}
+
+class _MatkulTabState extends State<MatkulTab> {
+  late Future<List<Map<String, dynamic>>> _data = _ambil();
+
+  int? get _semester {
+    final m = RegExp(r'(\d)').firstMatch(widget.kelas);
+    return m == null ? null : int.parse(m.group(1)!);
+  }
+
+  Future<List<Map<String, dynamic>>> _ambil() {
+    final s = _semester;
+    if (s == null) {
+      return Future.error(ApiException('Semester tidak bisa ditentukan dari kelas "${widget.kelas}".'));
+    }
+    return ApiClient.matkul(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _data,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snap.hasError) {
+          return PesanError(pesan: snap.error.toString(), ulangi: () => setState(() => _data = _ambil()));
+        }
+        final daftar = snap.data!;
+        if (daftar.isEmpty) {
+          return const Center(child: Text('Belum ada data mata kuliah.'));
+        }
+        return RefreshIndicator(
+          onRefresh: () async => setState(() => _data = _ambil()),
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: daftar.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return Text('${daftar.length} mata kuliah • Kelas ${widget.kelas} • Semester $_semester',
+                    style: Theme.of(context).textTheme.titleSmall);
+              }
+              final mk = daftar[i - 1];
+              final sks = mk['sks'];
+              final dosen = mk['nama_dosen'] ?? mk['dosen'];
+              return Card(
+                child: ListTile(
+                  title: Text(mk['nama_matkul']?.toString() ?? '-', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text([
+                    mk['kode_matkul']?.toString() ?? '',
+                    if (sks != null && sks.toString().isNotEmpty) '$sks SKS',
+                    if (dosen != null && dosen.toString().isNotEmpty) dosen.toString(),
+                    mk['tahun_akademik']?.toString() ?? '',
+                  ].where((e) => e.isNotEmpty).join(' • ')),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
