@@ -22,9 +22,11 @@ const INTEGRASI = {
     token: '',
   },
   ormawa: {
-    mode: 'simulasi',
-    nama: 'API Ormawa',
-    url: '',
+    mode: 'live',
+    nama: 'API Ormawa Kelompok 1',
+    // Lewat Web API kami sendiri: GET /api/v1/ormawa/saya (lihat app/Controllers/Api/Ormawa.php).
+    // Akun API Ormawa disimpan di server (.env), browser hanya memakai token portal.
+    url: '/api/v1/ormawa/saya',
     token: '',
   },
   matkul: {
@@ -109,8 +111,9 @@ function normalisasiSesi(o) {
 function normalisasiOrganisasi(o) {
   return {
     organisasi: String(pilih(o, 'nama_organisasi', 'organisasi', 'nama_ormawa', 'nama_ukm', 'ukm', 'nama')),
-    jabatan: String(pilih(o, 'jabatan', 'posisi', 'divisi', 'role') || 'Anggota'),
-    periode: String(pilih(o, 'periode', 'tahun', 'angkatan')),
+    jabatan: String(pilih(o, 'jabatan', 'posisi', 'divisi', 'role') || 'Anggota')
+      + (o.divisi && o.jabatan ? ' – ' + o.divisi : ''),
+    periode: String(pilih(o, 'periode', 'tahun', 'angkatan') || (o.tanggal_bergabung ? 'Sejak ' + String(o.tanggal_bergabung).slice(0, 10) : '')),
   };
 }
 
@@ -244,7 +247,8 @@ async function ambilJadwal(kelas) {
 async function ambilOrganisasi(nim) {
   const cfg = INTEGRASI.ormawa;
   if (cfg.mode === 'live' && cfg.url) {
-    const rows = await ambilEksternal(cfg, { nim });
+    // NIM diambil server dari token, jadi tidak perlu dikirim lewat URL
+    const rows = await ambilEksternal({ ...cfg, token: localStorage.getItem('portal_token') || '' }, {});
     return { sumber: 'live', nama: cfg.nama, data: rows.map(normalisasiOrganisasi) };
   }
   return { sumber: 'simulasi', nama: cfg.nama, data: organisasiSimulasi(nim) };
