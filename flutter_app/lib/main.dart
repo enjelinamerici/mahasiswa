@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'pages/admin_page.dart';
 
 import 'api_client.dart';
 import 'pages/ganti_password_page.dart';
@@ -8,6 +9,18 @@ import 'pages/teman_page.dart';
 import 'widgets/pesan_error.dart';
 
 void main() => runApp(const PortalApp());
+/// Kembali ke halaman login dan hapus semua halaman sebelumnya.
+void keHalamanLogin(BuildContext context) {
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const LoginPage()),
+    (_) => false,
+  );
+}
+
+/// Halaman pertama setelah login, sesuai role.
+Widget halamanSesuaiRole(String? role) => (role == 'admin' || role == 'operator')
+    ? const AdminPage(keLogin: keHalamanLogin)
+    : const BerandaPage();
 
 class PortalApp extends StatelessWidget {
   const PortalApp({super.key});
@@ -32,13 +45,14 @@ class GerbangAwal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: ApiClient.token(),
+    return FutureBuilder<List<String?>>(
+      future: Future.wait([ApiClient.token(), ApiClient.role()]),
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        return snap.data == null ? const LoginPage() : const BerandaPage();
+        final token = snap.data?[0];
+        return token == null ? const LoginPage() : halamanSesuaiRole(snap.data?[1]);
       },
     );
   }
@@ -79,9 +93,10 @@ class _LoginPageState extends State<LoginPage> {
     });
     try {
       await ApiClient.login(_nim.text.trim(), _password.text);
+      final role = await ApiClient.login(_nim.text.trim(), _password.text);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const BerandaPage()),
+        MaterialPageRoute(builder: (_) => halamanSesuaiRole(role)),
       );
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -111,9 +126,9 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 32),
                   TextField(
                     controller: _nim,
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'NIM', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'NIM/ Username', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
                   TextField(
