@@ -264,6 +264,46 @@ class ApiClient {
     final hasil = json['data'];
     return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
   }
+    // ---------- Jadwal kuliah (lewat perantara api-jadwal-dosen.php, sama seperti Portal web) ----------
+  // Sumber: API Jadwal Kelompok 2, sudah disaring per kelas oleh server kita.
+  static Future<List<Map<String, dynamic>>> jadwal(String kelas) async {
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl/api-jadwal-dosen.php?path=jadwal&kelas=${Uri.encodeQueryComponent(kelas)}'),
+          headers: {'Accept': 'application/json'},
+        ));
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat jadwal', res.statusCode);
+    }
+    final data = json['data'];
+    if (data is! List) return [];
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
+
+  // ---------- Organisasi saya (lewat Web API kita: GET /api/v1/ormawa/saya) ----------
+  // Sumber: API Ormawa Kelompok 1 (UKM & LPM). NIM diambil server dari token.
+  static Future<List<Map<String, dynamic>>> organisasiSaya() async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl/api/v1/ormawa/saya'),
+          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat organisasi', res.statusCode);
+    }
+    final data = json['data'];
+    if (data is! List) return [];
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
+
+
 
   // ---------- Mata kuliah (lewat perantara api-matkul.php) ----------
   static Future<List<Map<String, dynamic>>> matkul(int semester) async {

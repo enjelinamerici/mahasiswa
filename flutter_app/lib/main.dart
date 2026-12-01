@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'pages/admin_page.dart';
-
+import 'pages/jadwal_page.dart';
+import 'pages/organisasi_page.dart';
 import 'api_client.dart';
 import 'pages/ganti_password_page.dart';
 import 'pages/matkul_page.dart';
@@ -214,12 +215,14 @@ class _BerandaPageState extends State<BerandaPage> {
         final p = snap.data!;
         final halaman = [
           ProfilTab(profil: p, onTersimpan: _muatUlang),
+          JadwalTab(kelas: p['kelas']?.toString() ?? ''),
           MatkulTab(kelas: p['kelas']?.toString() ?? ''),
           const TemanTab(),
+          const OrganisasiTab(),
         ];
         return Scaffold(
           appBar: AppBar(
-            title: Text(const ['Profil Saya', 'Mata Kuliah', 'Teman Sekelas'][_tab]),
+           title: Text(const ['Profil Saya', 'Jadwal Kuliah', 'Mata Kuliah', 'Teman Sekelas', 'Organisasi'][_tab]),
             actions: [
               IconButton(
                 icon: const Icon(Icons.lock_reset),
@@ -237,8 +240,10 @@ class _BerandaPageState extends State<BerandaPage> {
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
               NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
-              NavigationDestination(icon: Icon(Icons.menu_book), label: 'Mata Kuliah'),
+              NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Jadwal'),
+              NavigationDestination(icon: Icon(Icons.menu_book), label: 'Matkul'),
               NavigationDestination(icon: Icon(Icons.group), label: 'Teman'),
+              NavigationDestination(icon: Icon(Icons.groups), label: 'Organisasi'),
             ],
           ),
         );
