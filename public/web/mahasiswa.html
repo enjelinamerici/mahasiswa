@@ -380,7 +380,7 @@
 
     <div class="nav-tabs">
       <button class="tab-btn aktif" data-target="panelMahasiswa">Data Mahasiswa</button>
-      <button class="tab-btn" data-target="panelOrmawa">Organisasi Mahasiswa (API Eksternal)</button>
+      <button class="tab-btn" data-target="panelOrmawa">Organisasi Mahasiswa</button>
     </div>
 
     <button id="keluar" class="btn-logout">Keluar</button>
@@ -438,39 +438,35 @@
     <section id="panelOrmawa" class="tab-panel">
       <div class="page-header">
         <div>
-          <h1>Integrasi Organisasi Mahasiswa</h1>
-          <p>Mengambil & menggabungkan data organisasi dari REST API kelompok lain secara real-time</p>
+          <h1>Organisasi Mahasiswa</h1>
+          <p>Mahasiswa TRPL yang tercatat sebagai anggota UKM / LPM, diambil dari API Ormawa Kelompok 1</p>
         </div>
-        <div id="infoOrmawa" class="stat-pill">Siap Uji Coba</div>
+        <div id="infoOrmawa" class="stat-pill">Memuat…</div>
       </div>
 
       <div class="card">
-        <div class="api-box">
-          <div>
-            <label class="field-lbl">URL Endpoint API Ormawa (Kelompok Sebelah)</label>
-            <input id="ormawaUrl" class="input-field" placeholder="Contoh: http://localhost:8091/api/v1/organisasi">
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="cariOrmawa" autocomplete="off" placeholder="Cari nama atau NIM anggota...">
           </div>
-          <div>
-            <label class="field-lbl">Bearer Token / JWT (Kosongkan jika publik)</label>
-            <input id="ormawaToken" class="input-field" placeholder="Tempel token JWT jika terkunci...">
-          </div>
-          <button id="btnHubungkanOrmawa" class="btn-primary">Hubungkan API</button>
-          <button id="btnSimulasiOrmawa" class="btn-secondary">Tes Data Simulasi</button>
+          <select id="filterOrmawa"><option value="">Semua Organisasi</option></select>
+          <button id="muatUlangOrmawa" class="btn-reset">Muat Ulang</button>
         </div>
 
         <div id="statusOrmawa" class="status-banner">
-          <span>Belum terhubung ke API asli. Klik <strong>Tes Data Simulasi</strong> untuk uji coba sekarang, atau tempel URL kelompok sebelah saat demo.</span>
+          <span>Memuat data dari API Ormawa…</span>
         </div>
 
         <div class="table-wrap">
           <table>
-            <thead id="headOrmawa">
+            <thead>
               <tr>
+                <th>Nama Mahasiswa</th>
+                <th>NIM</th>
+                <th>Kelas</th>
                 <th>Organisasi</th>
                 <th>Jabatan / Divisi</th>
-                <th>NIM Pengurus</th>
-                <th>Nama Mahasiswa (Sinkron Lokal)</th>
-                <th>Kelas</th>
+                <th>Status</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -793,166 +789,132 @@
     }
 
     // ============================================================
-    // INTEGRASI API ORGANISASI MAHASISWA (KELOMPOK EKSTERNAL)
+    // ORGANISASI MAHASISWA, dari API Ormawa Kelompok 1
+    // Lewat Web API kita sendiri: GET /api/v1/ormawa/anggota (app/Controllers/Api/Ormawa.php).
+    // Akun API Ormawa disimpan di server (.env), jadi tidak perlu isi URL / token di sini.
     // ============================================================
-    el('ormawaUrl').value = localStorage.getItem('ormawa_url') || '';
-    el('ormawaToken').value = localStorage.getItem('ormawa_token') || '';
+    const ormawa = { data: [], dimuat: false, sedangMemuat: false };
 
-    function renderDataOrmawa(daftar, sumberLabel, isError = false) {
-      const banner = el('statusOrmawa');
-      banner.className = 'status-banner' + (isError ? ' err' : '');
-      banner.innerHTML = '<span>' + sumberLabel + '</span>';
+    function tulisStatusOrmawa(html, isError = false) {
+      el('statusOrmawa').className = 'status-banner' + (isError ? ' err' : '');
+      el('statusOrmawa').innerHTML = '<span>' + html + '</span>';
+    }
 
+    async function muatOrmawa() {
+      if (ormawa.sedangMemuat) return;
+      ormawa.sedangMemuat = true;
+      el('infoOrmawa').textContent = 'Memuat…';
+      tulisStatusOrmawa('Memuat data dari API Ormawa… (bisa sampai ±1 menit kalau server mereka sedang tidur)');
+      try {
+        let semua = [];
+        for (let page = 1; page <= 20; page++) {
+          const json = await api('/ormawa/anggota?limit=200&page=' + page);
+          if (!json) return; // sesi habis, sudah diarahkan ke login
+          if (json.status !== 'success') throw new Error(json.message || 'API Ormawa tidak merespons');
+          const items = (json.data && json.data.items) || [];
+          semua = semua.concat(items);
+          if (!items.length || semua.length >= (json.data.total || 0)) break;
+        }
+        ormawa.data = semua;
+        ormawa.dimuat = true;
+
+        // Isi pilihan organisasi
+        const pilihan = el('filterOrmawa');
+        const terpilih = pilihan.value;
+        pilihan.innerHTML = '<option value="">Semua Organisasi</option>';
+        // hanya organisasi yang punya anggota mahasiswa TRPL
+        [...new Set(semua.filter((a) => cocokkanLokal(a)).map((a) => a.organisasi).filter(Boolean))].sort().forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = o;
+          opt.textContent = o;
+          pilihan.appendChild(opt);
+        });
+        pilihan.value = terpilih;
+
+        tulisStatusOrmawa('<strong>Live dari API Ormawa Kelompok 1.</strong> Anggota dicocokkan dengan data mahasiswa di database kita (lewat NIM, atau nama kalau NIM tidak ada).');
+        renderOrmawa();
+      } catch (e) {
+        el('infoOrmawa').textContent = '0 anggota';
+        tulisStatusOrmawa('Data organisasi belum bisa diambil: ' + String(e.message || e).replace(/</g, '&lt;') + '. Klik <strong>Muat Ulang</strong> untuk mencoba lagi.', true);
+      } finally {
+        ormawa.sedangMemuat = false;
+      }
+    }
+
+    // Cocokkan anggota Ormawa dengan mahasiswa di database kita.
+    // Yang ditampilkan hanya anggota yang cocok (mahasiswa TRPL).
+    function cocokkanLokal(a) {
+      if (a.nim) return state.semuaData.find((m) => String(m.nim) === String(a.nim)) || null;
+      const nama = normalisasi(a.nama);
+      if (!nama) return null;
+      const sama = state.semuaData.filter((m) => normalisasi(m.nama) === nama);
+      return sama.length === 1 ? sama[0] : null; // nama kembar tidak dipaksakan
+    }
+
+    function renderOrmawa() {
+      const kata = normalisasi(el('cariOrmawa').value);
+      const org = el('filterOrmawa').value;
       const isi = el('isiOrmawa');
       isi.innerHTML = '';
 
-      if (!Array.isArray(daftar) || daftar.length === 0) {
-        el('infoOrmawa').textContent = '0 Data';
+      const baris = ormawa.data
+        .map((a) => ({ a, m: cocokkanLokal(a) }))
+        .filter(({ a, m }) => m && (!org || a.organisasi === org) && (!kata
+          || normalisasi(a.nama).includes(kata)
+          || normalisasi(m && m.nama).includes(kata)
+          || String(a.nim || (m && m.nim) || '').includes(kata)));
+
+      el('infoOrmawa').textContent = baris.length + ' mahasiswa TRPL';
+
+      if (!baris.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 6;
+        td.colSpan = 7;
         td.className = 'empty-state';
-        td.textContent = 'Belum ada data organisasi yang ditampilkan.';
+        td.textContent = !ormawa.dimuat ? 'Belum ada data organisasi.'
+          : 'Belum ada mahasiswa TRPL yang cocok (atau NIM-nya belum diisi di API Ormawa).';
         tr.appendChild(td);
         isi.appendChild(tr);
         return;
       }
 
-      el('infoOrmawa').textContent = daftar.length + ' Data Ormawa';
-
-      daftar.forEach((item) => {
-        // Deteksi otomatis berbagai kemungkinan nama field dari JSON kelompok sebelah
-        const orgNama = item.nama_organisasi || item.organisasi || item.nama_ormawa || item.nama || '-';
-        const jabatan = item.jabatan || item.divisi || item.posisi || item.bidang || 'Anggota / Pengurus';
-        const nim = String(item.nim || item.nim_ketua || item.nim_pengurus || item.mahasiswa_nim || '-');
-
-        // Cocokkan NIM dari API Ormawa dengan data mahasiswa lokal kita (Join lintas-API!)
-        const mhsLokal = state.semuaData.find((m) => String(m.nim) === nim);
-        const namaMhs = mhsLokal ? mhsLokal.nama : (item.nama_mahasiswa || item.ketua || item.pengurus || 'Tidak ditemukan di DB lokal');
-        const kelasMhs = mhsLokal ? mhsLokal.kelas : (item.kelas || '-');
-
+      baris.forEach(({ a, m }) => {
         const tr = document.createElement('tr');
+        const kolom = (isiKolom, kelasCss) => {
+          const td = document.createElement('td');
+          if (isiKolom instanceof Node) td.appendChild(isiKolom);
+          else td.textContent = isiKolom || '-';
+          if (kelasCss) td.className = kelasCss;
+          tr.appendChild(td);
+        };
 
-        const tdOrg = document.createElement('td');
-        tdOrg.appendChild(buatBadge(orgNama, 'badge-ormawa'));
+        kolom(m ? m.nama : a.nama, 'nama-text');
+        kolom(a.nim || (m && m.nim), 'nim-text');
+        kolom(buatBadge(m ? m.kelas : '-', 'badge-kelas'));
+        kolom(buatBadge(a.organisasi, 'badge-ormawa'));
+        kolom([a.jabatan || 'Anggota', a.divisi].filter(Boolean).join(' – '));
+        kolom(a.status);
 
-        const tdJab = document.createElement('td');
-        tdJab.textContent = jabatan;
-
-        const tdNim = document.createElement('td');
-        tdNim.className = 'nim-text';
-        tdNim.textContent = nim;
-
-        const tdNama = document.createElement('td');
-        tdNama.className = 'nama-text';
-        tdNama.textContent = namaMhs;
-
-        const tdKelas = document.createElement('td');
-        tdKelas.appendChild(buatBadge(kelasMhs, 'badge-kelas'));
-
-        const tdAksi = document.createElement('td');
-        if (mhsLokal) {
+        if (m) { // selalu true: hanya mahasiswa TRPL yang ditampilkan
           const btn = document.createElement('button');
           btn.className = 'btn-detail';
           btn.textContent = 'Lihat Biodata';
-          btn.addEventListener('click', () => bukaDetail(mhsLokal.nim, mhsLokal.nama));
-          tdAksi.appendChild(btn);
+          btn.addEventListener('click', () => bukaDetail(m.nim, m.nama));
+          kolom(btn);
         } else {
-          tdAksi.innerHTML = '<span style="font-size:12px;color:#94a3b8;">Eksternal</span>';
+          kolom('Tidak ada di data TRPL');
+          tr.lastChild.style.cssText = 'font-size:12px;color:#94a3b8;';
         }
-
-        tr.append(tdOrg, tdJab, tdNim, tdNama, tdKelas, tdAksi);
         isi.appendChild(tr);
       });
     }
 
-    // Mode 1: Tes Simulasi memakai NIM asli dari database kalian agar langsung terlihat efek Join lintas-API
-    el('btnSimulasiOrmawa').addEventListener('click', () => {
-      const contohMhs = state.semuaData.slice(0, 5);
-      const simulasi = [
-        { nama_organisasi: 'HIMA TRPL Polmed', jabatan: 'Ketua Umum', nim: contohMhs[0] ? contohMhs[0].nim : '2405181003' },
-        { nama_organisasi: 'HIMA TRPL Polmed', jabatan: 'Sekretaris Umum', nim: contohMhs[1] ? contohMhs[1].nim : '2405181008' },
-        { nama_organisasi: 'BEM Politeknik Negeri Medan', jabatan: 'Menteri Riset & Teknologi', nim: contohMhs[2] ? contohMhs[2].nim : '2405181013' },
-        { nama_organisasi: 'UKM Programming & Cyber Security', jabatan: 'Koordinator Divisi Web', nim: contohMhs[3] ? contohMhs[3].nim : '2405181018' },
-        { nama_organisasi: 'UKM Paduan Suara & Seni', jabatan: 'Bendahara', nim: contohMhs[4] ? contohMhs[4].nim : '2405181023' }
-      ];
-      renderDataOrmawa(simulasi, '<strong>Mode Simulasi Aktif:</strong> Data di bawah menggabungkan JSON Ormawa dengan Biodata Mahasiswa dari database kalian (klik <em>Lihat Biodata</em> untuk membuktikan).');
-    });
-
-    // Mode 2: Hubungkan ke URL API Asli Kelompok Sebelah (Tarik semua halaman & limit=100)
-    el('btnHubungkanOrmawa').addEventListener('click', async () => {
-      const baseUrl = el('ormawaUrl').value.trim();
-      const jwt = el('ormawaToken').value.trim();
-      if (!baseUrl) {
-        renderDataOrmawa([], 'Masukkan URL Endpoint API Ormawa terlebih dahulu (atau klik <strong>Tes Data Simulasi</strong>).', true);
-        return;
-      }
-
-      localStorage.setItem('ormawa_url', baseUrl);
-      localStorage.setItem('ormawa_token', jwt);
-
-      el('statusOrmawa').className = 'status-banner';
-      el('statusOrmawa').innerHTML = '<span>Menarik seluruh data dari ' + baseUrl + '...</span>';
-
-      const ekstrakArray = (json) => {
-        if (Array.isArray(json)) return json;
-        if (json && Array.isArray(json.data)) return json.data;
-        if (json && json.data && typeof json.data === 'object') {
-          for (const kunci of Object.keys(json.data)) {
-            if (Array.isArray(json.data[kunci])) return json.data[kunci];
-          }
-        }
-        return [];
-      };
-
-      const buatUrlHalaman = (rawUrl, page, limit) => {
-        const u = new URL(rawUrl, location.origin);
-        if (!u.searchParams.has('limit')) u.searchParams.set('limit', limit);
-        u.searchParams.set('page', page);
-        return u.toString();
-      };
-
-      try {
-        const headers = { Accept: 'application/json' };
-        if (jwt) headers.Authorization = jwt.startsWith('Bearer ') ? jwt : 'Bearer ' + jwt;
-
-        let semuaList = [];
-        let page = 1;
-
-        while (page <= 30) {
-          const targetUrl = buatUrlHalaman(baseUrl, page, 100);
-          const res = await fetch(targetUrl, { headers });
-          const json = await res.json();
-
-          if (!res.ok) {
-            renderDataOrmawa([], 'API Ormawa menolak permintaan (HTTP ' + res.status + '): ' + ((json && json.message) || 'Cek URL / JWT Token.'), true);
-            return;
-          }
-
-          const batch = ekstrakArray(json);
-          if (batch.length === 0) break;
-
-          if (page > 1 && JSON.stringify(batch[0]) === JSON.stringify(semuaList[0])) break;
-
-          semuaList = semuaList.concat(batch);
-
-          const totalServer = Number(
-            (json && json.total) ||
-            (json && json.data && json.data.total) ||
-            (json && json.meta && json.meta.total) ||
-            (json && json.data && json.data.meta && json.data.meta.total) ||
-            0
-          );
-          if (totalServer > 0 && semuaList.length >= totalServer) break;
-          if (batch.length < 10) break;
-
-          page++;
-        }
-
-        renderDataOrmawa(semuaList, '<strong>Terhubung Live ke API Eksternal:</strong> <code>' + baseUrl + '</code> (' + semuaList.length + ' data berhasil ditarik)');
-      } catch (e) {
-        renderDataOrmawa([], 'Gagal terhubung ke <code>' + baseUrl + '</code>. Pastikan server kelompok sebelah aktif dan mengizinkan CORS.', true);
-      }
+    el('cariOrmawa').addEventListener('input', renderOrmawa);
+    el('filterOrmawa').addEventListener('change', renderOrmawa);
+    el('muatUlangOrmawa').addEventListener('click', muatOrmawa);
+    // Data Ormawa baru diambil saat tab dibuka pertama kali
+    document.querySelector('[data-target="panelOrmawa"]').addEventListener('click', () => {
+      if (!ormawa.dimuat) muatOrmawa();
     });
 
     el('tombolCari').addEventListener('click', () => { state.page = 1; renderTabel(); });
@@ -973,8 +935,8 @@
     el('sesudah').addEventListener('click', () => { state.page++; renderTabel(); });
     el('keluar').addEventListener('click', () => { localStorage.removeItem('token'); location.href = 'login.html'; });
 
-    renderDataOrmawa([], 'Belum terhubung ke API asli. Klik <strong>Tes Data Simulasi</strong> untuk uji coba sekarang, atau tempel URL kelompok sebelah saat demo.');
-    muatSemua();
+    // Setelah data mahasiswa selesai dimuat, cocokkan ulang tabel organisasi (kalau sudah dibuka)
+    muatSemua().then(() => { if (ormawa.dimuat) renderOrmawa(); });
   </script>
     <script src="crud.js"></script>
   <script src="statistik.js"></script>

@@ -23,6 +23,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->group('', ['filter' => 'jwt:mahasiswa'], static function ($routes) {
         $routes->get('profil', 'Profil::saya');
         $routes->put('profil', 'Profil::ubah');
+        $routes->get('ormawa/saya', 'Ormawa::saya');           // organisasi milik sendiri (dari API Ormawa)
     });
 
     // admin dan operator
@@ -32,6 +33,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->post('mahasiswa', 'Mahasiswa::create');
         $routes->put('mahasiswa/(:segment)', 'Mahasiswa::update/$1');
         $routes->patch('mahasiswa/(:segment)/kelas', 'Mahasiswa::pindahKelas/$1');
+        $routes->get('ormawa/anggota', 'Ormawa::anggota');     // semua keanggotaan UKM (dari API Ormawa)
     });
 
     // admin saja
