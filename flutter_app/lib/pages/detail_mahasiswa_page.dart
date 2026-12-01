@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../widgets/pesan_error.dart';
+import 'form_mahasiswa_page.dart';
 
 /// Detail lengkap satu mahasiswa (GET /mahasiswa/{nim}).
 /// Tombol Hapus hanya muncul untuk admin. Mengembalikan `true` kalau data dihapus.
@@ -44,6 +45,14 @@ class _DetailMahasiswaPageState extends State<DetailMahasiswaPage> {
   String _nilai(Map<String, dynamic> d, String kunci) {
     final v = d[kunci];
     return (v == null || v.toString().isEmpty) ? '-' : v.toString();
+  }
+
+  Future<void> _edit(Map<String, dynamic> d) async {
+    final tersimpan = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => FormMahasiswaPage(awal: d)),
+    );
+    // Setelah disimpan, kembali ke daftar supaya data dimuat ulang
+    if (tersimpan == true && mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _hapus(String nama) async {
@@ -108,6 +117,12 @@ class _DetailMahasiswaPageState extends State<DetailMahasiswaPage> {
                   subtitle: Text(_nilai(d, kunci), style: Theme.of(context).textTheme.bodyLarge),
                 ),
               const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => _edit(d),
+                icon: const Icon(Icons.edit),
+                label: const Text('Edit data'),
+              ),
+              const SizedBox(height: 8),
               if (widget.role == 'admin')
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),

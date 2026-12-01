@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../widgets/pesan_error.dart';
 import 'detail_mahasiswa_page.dart';
+import 'form_mahasiswa_page.dart';
 
 /// Halaman utama admin/operator: daftar semua mahasiswa, dimuat 20 per halaman.
 class AdminPage extends StatefulWidget {
@@ -77,6 +78,13 @@ class _AdminPageState extends State<AdminPage> {
     if (mounted) widget.keLogin(context);
   }
 
+  Future<void> _tambah() async {
+    final tersimpan = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const FormMahasiswaPage()),
+    );
+    if (tersimpan == true) _muatUlang();
+  }
+
   Future<void> _bukaDetail(String nim) async {
     final berubah = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => DetailMahasiswaPage(nim: nim, role: _role)),
@@ -94,6 +102,11 @@ class _AdminPageState extends State<AdminPage> {
         ],
       ),
       body: _isi(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _tambah,
+        icon: const Icon(Icons.person_add),
+        label: const Text('Tambah'),
+      ),
     );
   }
 

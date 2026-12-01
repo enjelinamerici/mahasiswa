@@ -27,7 +27,7 @@ class ApiClient {
     return prefs.getString(_kunciToken);
   }
 
- static Future<String?> role() async {
+  static Future<String?> role() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_kunciRole);
   }
@@ -76,14 +76,14 @@ class ApiClient {
       throw ApiException('Respons login tidak berisi token.');
     }
     final role = data is Map ? data['role']?.toString() ?? '' : '';
-  if (role == 'service') {
-    throw ApiException('Akun ini khusus untuk API kelompok lain, tidak bisa dipakai di aplikasi.', 403);
+    if (role == 'service') {
+      throw ApiException('Akun ini khusus untuk API kelompok lain, tidak bisa dipakai di aplikasi.', 403);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kunciToken, token);
+    await prefs.setString(_kunciRole, role);
+    return role;
   }
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(_kunciToken, token);
-  await prefs.setString(_kunciRole, role);
-  return role;
-}
 
   // ---------- Profil ----------
   static Future<Map<String, dynamic>> profil() async {
@@ -142,7 +142,7 @@ class ApiClient {
     return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
   }
 
-// ---------- Admin / operator: data mahasiswa ----------
+  // ---------- Admin / operator: data mahasiswa ----------
   // GET /api/v1/mahasiswa?page=&limit= -> {items, total, page, limit}
   static Future<Map<String, dynamic>> daftarMahasiswa({int page = 1, int limit = 20}) async {
     final token = await ApiClient.token();
@@ -204,6 +204,67 @@ class ApiClient {
     }
   }
 
+  // ---------- Referensi (kelas, agama, suku) untuk pilihan di form ----------
+  // jenis: 'kelas' -> [{id, kode, tingkat, golongan}], 'agama' / 'suku' -> [{id, nama}]
+  static Future<List<Map<String, dynamic>>> referensi(String jenis) async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl/api/v1/$jenis'),
+          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat data $jenis', res.statusCode);
+    }
+    final data = json['data'];
+    return data is List ? data.whereType<Map<String, dynamic>>().toList() : [];
+  }
+
+  // ---------- Tambah / ubah mahasiswa (admin & operator) ----------
+  // nim == null -> POST /api/v1/mahasiswa (tambah, jawaban 201)
+  // nim != null -> PUT  /api/v1/mahasiswa/{nim} (ubah, WAJIB kirim 'version')
+  static Future<Map<String, dynamic>> simpanMahasiswa(Map<String, dynamic> data, {String? nim}) async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final uri = Uri.parse(nim == null ? '$baseUrl/api/v1/mahasiswa' : '$baseUrl/api/v1/mahasiswa/$nim');
+    final headers = {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final body = jsonEncode(data);
+    final res = await _kirim(() => nim == null
+        ? http.post(uri, headers: headers, body: body)
+        : http.put(uri, headers: headers, body: body));
+
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode == 409) {
+      // NIM/email sudah dipakai, atau data sudah diubah orang lain (version)
+      throw ApiException(json['message']?.toString() ?? 'Data bentrok dengan data lain.', 409);
+    }
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      final errors = json['errors'];
+      final rincian = errors is Map ? errors.values.join('\n') : '';
+      throw ApiException(
+        [json['message']?.toString() ?? 'Gagal menyimpan', rincian].where((s) => s.isNotEmpty).join('\n'),
+        res.statusCode,
+      );
+    }
+    final hasil = json['data'];
+    return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
+  }
+
   // ---------- Mata kuliah (lewat perantara api-matkul.php) ----------
   static Future<List<Map<String, dynamic>>> matkul(int semester) async {
     final res = await _kirim(() => http.get(
@@ -227,7 +288,8 @@ class ApiClient {
     if (token == null) throw ApiException('Belum login.', 401);
 
     final res = await _kirim(() => http.get(
-    Uri.parse('$baseUrl/api/v1/mahasiswa?limit=100'),          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+          Uri.parse('$baseUrl/api/v1/mahasiswa?limit=100'),
+          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
         ));
     if (res.statusCode == 401) {
       await logout();
