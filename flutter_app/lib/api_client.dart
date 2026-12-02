@@ -346,6 +346,43 @@ class ApiClient {
     return data.whereType<JsonMap>().toList();
   }
 
+  // ---------- Statistik (admin / operator) ----------
+  // GET /api/v1/statistik?kelas=   -> {total, jenis_kelamin:{data:[{label,jumlah,persen}]}, merantau:{ya,tidak,persen_ya}, ...}
+  static Future<JsonMap> statistik({String? kelas}) async {
+    final data = await _getStatistik('/api/v1/statistik', {if (kelas != null && kelas.isNotEmpty) 'kelas': kelas});
+    return data is JsonMap ? data : <String, dynamic>{};
+  }
+
+  // GET /api/v1/statistik/mahasiswa?kategori=&nilai=&kelas=  -> {jumlah, items:[{nim,nama,kelas,...}]}
+  static Future<JsonList> statistikMahasiswa(String kategori, String nilai, {String? kelas}) async {
+    final data = await _getStatistik('/api/v1/statistik/mahasiswa', {
+      'kategori': kategori,
+      'nilai': nilai,
+      if (kelas != null && kelas.isNotEmpty) 'kelas': kelas,
+    });
+    final items = data is JsonMap ? data['items'] : null;
+    return items is List ? items.whereType<JsonMap>().toList() : [];
+  }
+
+  static Future<dynamic> _getStatistik(String path, Map<String, String> query) async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final res = await _kirim(() => http.get(
+          Uri.parse('$baseUrl$path').replace(queryParameters: query.isEmpty ? null : query),
+          headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+        ));
+    if (res.statusCode == 401) {
+      await logout();
+      throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+    }
+    final json = _decode(res);
+    if (res.statusCode != 200) {
+      throw ApiException(json['message']?.toString() ?? 'Gagal memuat statistik', res.statusCode);
+    }
+    return json['data'];
+  }
+
   // ---------- Ganti password ----------
   static Future<void> gantiPassword(String lama, String baru, String konfirmasi) async {
     final token = await ApiClient.token();
