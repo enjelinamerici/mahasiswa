@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../widgets/pesan_error.dart';
 
-/// Tab Jadwal Kuliah: jadwal kelas mahasiswa dari API Jadwal Kelompok 2,
-/// dikelompokkan per hari (Senin–Sabtu) dengan filter hari.
+/// Tab Jadwal Kuliah: jadwal kelas mahasiswa dari API Jadwal Kelompok 2
+/// yang sudah disinkronkan dosen, kode, dan SKS-nya dengan tab Mata Kuliah.
 class JadwalTab extends StatefulWidget {
   final String kelas;
   const JadwalTab({super.key, required this.kelas});
@@ -15,17 +15,17 @@ class JadwalTab extends StatefulWidget {
 
 class _JadwalTabState extends State<JadwalTab> {
   static const _hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  late var _data = ApiClient.jadwal(widget.kelas);
+  late var _data = ApiClient.jadwalTerintegrasi(widget.kelas);
   String? _filterHari; // null = tampilkan semua hari
 
-  void _muatUlang() => setState(() => _data = ApiClient.jadwal(widget.kelas));
+  void _muatUlang() => setState(() => _data = ApiClient.jadwalTerintegrasi(widget.kelas));
 
   String _jam(dynamic v) =>
       (v ?? '').toString().length >= 5 ? v.toString().substring(0, 5) : (v ?? '-').toString();
 
   @override
   Widget build(BuildContext context) {
-   return FutureBuilder(
+    return FutureBuilder(
       future: _data,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
