@@ -305,6 +305,36 @@ class ApiClient {
     return data.whereType<JsonMap>().toList();
   }
 
+  // ---------- Organisasi mahasiswa TRPL (admin / operator) ----------
+  // GET /api/v1/ormawa/anggota?trpl=1 -> anggota UKM/LPM/HMPS/BEM/DPM yang NIM-nya ada di data kita
+  // (diambil semua halaman sekaligus)
+  static Future<JsonList> ormawaAnggotaTrpl() async {
+    final token = await ApiClient.token();
+    if (token == null) throw ApiException('Belum login.', 401);
+
+    final semua = <JsonMap>[];
+    for (var page = 1; page <= 20; page++) {
+      final res = await _kirim(() => http.get(
+            Uri.parse('$baseUrl/api/v1/ormawa/anggota?trpl=1&limit=200&page=$page'),
+            headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+          ));
+      if (res.statusCode == 401) {
+        await logout();
+        throw ApiException('Sesi berakhir, silakan login lagi.', 401);
+      }
+      final json = _decode(res);
+      if (res.statusCode != 200) {
+        throw ApiException(json['message']?.toString() ?? 'Gagal memuat data organisasi', res.statusCode);
+      }
+      final data = json['data'];
+      final items = (data is JsonMap && data['items'] is List) ? (data['items'] as List).whereType<JsonMap>().toList() : <JsonMap>[];
+      semua.addAll(items);
+      final total = data is JsonMap ? int.tryParse('${data['total']}') ?? 0 : 0;
+      if (items.isEmpty || semua.length >= total) break;
+    }
+    return semua;
+  }
+
   // ---------- Mata kuliah ----------
   static Future<JsonList> matkul(int semester) async {
     final res = await _kirim(() => http.get(
