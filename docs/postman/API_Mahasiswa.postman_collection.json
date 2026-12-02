@@ -692,13 +692,65 @@
           "response": []
         },
         {
-          "name": "Pindah kelas (PATCH)",
+          "name": "Pindah kelas (pakai version) -> 200",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });",
+                  "if (pm.response.code === 200 || pm.response.code === 201) { pm.collectionVariables.set(\"version\", pm.response.json().data.version); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kelas_id\": 2,\n  \"version\": \"{{version}}\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}/kelas",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8085",
+              "path": [
+                "api",
+                "v1",
+                "mahasiswa",
+                "{{nim_uji}}",
+                "kelas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pindah kelas dengan version lama -> 409 (konflik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
                   "pm.test(\"Format JSON seragam (status, message, data)\", () => { const j = pm.response.json(); pm.expect(j).to.have.keys(\"status\",\"message\",\"data\"); });"
                 ],
                 "type": "text/javascript"
@@ -719,7 +771,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kelas_id\": 2\n}"
+              "raw": "{\n  \"kelas_id\": 1,\n  \"version\": 1\n}"
             },
             "url": {
               "raw": "http://127.0.0.1:8085/api/v1/mahasiswa/{{nim_uji}}/kelas",
