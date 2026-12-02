@@ -7,6 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
 
+typedef JsonMap = Map<String, dynamic>;
+typedef JsonList = List<JsonMap>;
+typedef StringMap = Map<String, String>;
+typedef StringMapList = List<StringMap>;
+
 class ApiException implements Exception {
   final String message;
   final int? status;
@@ -39,10 +44,10 @@ class ApiClient {
   }
 
   // ---------- Pembantu ----------
-  static Map<String, dynamic> _decode(http.Response res) {
+  static JsonMap _decode(http.Response res) {
     try {
       final hasil = jsonDecode(res.body);
-      if (hasil is Map<String, dynamic>) return hasil;
+      if (hasil is JsonMap) return hasil;
     } catch (_) {}
     return {};
   }
@@ -86,7 +91,7 @@ class ApiClient {
   }
 
   // ---------- Profil ----------
-  static Future<Map<String, dynamic>> profil() async {
+  static Future<JsonMap> profil() async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -103,12 +108,11 @@ class ApiClient {
       throw ApiException(json['message']?.toString() ?? 'Gagal memuat profil', res.statusCode);
     }
     final data = json['data'];
-    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    return data is JsonMap ? data : <String, dynamic>{};
   }
 
   // ---------- Ubah profil ----------
-  // Mengirim PUT /api/v1/profil. Data WAJIB berisi 'version' dari profil terakhir.
-  static Future<Map<String, dynamic>> ubahProfil(Map<String, dynamic> data) async {
+  static Future<JsonMap> ubahProfil(JsonMap data) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -130,7 +134,6 @@ class ApiClient {
       throw ApiException('Data sudah diubah di tempat lain. Muat ulang lalu coba lagi.', 409);
     }
     if (res.statusCode != 200) {
-      // 422: tampilkan pesan per kolom kalau ada
       final errors = json['errors'];
       final rincian = errors is Map ? errors.values.join('\n') : '';
       throw ApiException(
@@ -139,12 +142,11 @@ class ApiClient {
       );
     }
     final hasil = json['data'];
-    return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
+    return hasil is JsonMap ? hasil : <String, dynamic>{};
   }
 
   // ---------- Admin / operator: data mahasiswa ----------
-  // GET /api/v1/mahasiswa?page=&limit= -> {items, total, page, limit}
-  static Future<Map<String, dynamic>> daftarMahasiswa({int page = 1, int limit = 20}) async {
+  static Future<JsonMap> daftarMahasiswa({int page = 1, int limit = 20}) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -161,11 +163,10 @@ class ApiClient {
       throw ApiException(json['message']?.toString() ?? 'Gagal memuat data mahasiswa', res.statusCode);
     }
     final data = json['data'];
-    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    return data is JsonMap ? data : <String, dynamic>{};
   }
 
-  // GET /api/v1/mahasiswa/{nim} -> data lengkap satu mahasiswa
-  static Future<Map<String, dynamic>> detailMahasiswa(String nim) async {
+  static Future<JsonMap> detailMahasiswa(String nim) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -182,10 +183,9 @@ class ApiClient {
       throw ApiException(json['message']?.toString() ?? 'Gagal memuat detail', res.statusCode);
     }
     final data = json['data'];
-    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    return data is JsonMap ? data : <String, dynamic>{};
   }
 
-  // DELETE /api/v1/mahasiswa/{nim} -> khusus admin (operator dapat 403)
   static Future<void> hapusMahasiswa(String nim) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
@@ -204,9 +204,8 @@ class ApiClient {
     }
   }
 
-  // ---------- Referensi (kelas, agama, suku) untuk pilihan di form ----------
-  // jenis: 'kelas' -> [{id, kode, tingkat, golongan}], 'agama' / 'suku' -> [{id, nama}]
-  static Future<List<Map<String, dynamic>>> referensi(String jenis) async {
+  // ---------- Referensi (kelas, agama, suku) ----------
+  static Future<JsonList> referensi(String jenis) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -223,13 +222,11 @@ class ApiClient {
       throw ApiException(json['message']?.toString() ?? 'Gagal memuat data $jenis', res.statusCode);
     }
     final data = json['data'];
-    return data is List ? data.whereType<Map<String, dynamic>>().toList() : [];
+    return data is List ? data.whereType<JsonMap>().toList() : [];
   }
 
-  // ---------- Tambah / ubah mahasiswa (admin & operator) ----------
-  // nim == null -> POST /api/v1/mahasiswa (tambah, jawaban 201)
-  // nim != null -> PUT  /api/v1/mahasiswa/{nim} (ubah, WAJIB kirim 'version')
-  static Future<Map<String, dynamic>> simpanMahasiswa(Map<String, dynamic> data, {String? nim}) async {
+  // ---------- Tambah / ubah mahasiswa ----------
+  static Future<JsonMap> simpanMahasiswa(JsonMap data, {String? nim}) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -250,7 +247,6 @@ class ApiClient {
     }
     final json = _decode(res);
     if (res.statusCode == 409) {
-      // NIM/email sudah dipakai, atau data sudah diubah orang lain (version)
       throw ApiException(json['message']?.toString() ?? 'Data bentrok dengan data lain.', 409);
     }
     if (res.statusCode != 200 && res.statusCode != 201) {
@@ -262,11 +258,11 @@ class ApiClient {
       );
     }
     final hasil = json['data'];
-    return hasil is Map<String, dynamic> ? hasil : <String, dynamic>{};
+    return hasil is JsonMap ? hasil : <String, dynamic>{};
   }
-    // ---------- Jadwal kuliah (lewat perantara api-jadwal-dosen.php, sama seperti Portal web) ----------
-  // Sumber: API Jadwal Kelompok 2, sudah disaring per kelas oleh server kita.
-  static Future<List<Map<String, dynamic>>> jadwal(String kelas) async {
+
+  // ---------- Jadwal kuliah ----------
+  static Future<JsonList> jadwal(String kelas) async {
     final res = await _kirim(() => http.get(
           Uri.parse('$baseUrl/api-jadwal-dosen.php?path=jadwal&kelas=${Uri.encodeQueryComponent(kelas)}'),
           headers: {'Accept': 'application/json'},
@@ -277,12 +273,11 @@ class ApiClient {
     }
     final data = json['data'];
     if (data is! List) return [];
-    return data.whereType<Map<String, dynamic>>().toList();
+    return data.whereType<JsonMap>().toList();
   }
 
-  // ---------- Organisasi saya (lewat Web API kita: GET /api/v1/ormawa/saya) ----------
-  // Sumber: API Ormawa Kelompok 1 (UKM & LPM). NIM diambil server dari token.
-  static Future<List<Map<String, dynamic>>> organisasiSaya() async {
+  // ---------- Organisasi saya ----------
+  static Future<JsonList> organisasiSaya() async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -300,13 +295,11 @@ class ApiClient {
     }
     final data = json['data'];
     if (data is! List) return [];
-    return data.whereType<Map<String, dynamic>>().toList();
+    return data.whereType<JsonMap>().toList();
   }
 
-
-
-  // ---------- Mata kuliah (lewat perantara api-matkul.php) ----------
-  static Future<List<Map<String, dynamic>>> matkul(int semester) async {
+  // ---------- Mata kuliah ----------
+  static Future<JsonList> matkul(int semester) async {
     final res = await _kirim(() => http.get(
           Uri.parse('$baseUrl/api-matkul.php?semester=$semester'),
           headers: {'Accept': 'application/json'},
@@ -318,12 +311,11 @@ class ApiClient {
     }
     final data = json['data'];
     if (data is! List) return [];
-    return data.whereType<Map<String, dynamic>>().toList();
+    return data.whereType<JsonMap>().toList();
   }
 
   // ---------- Teman sekelas ----------
-  // GET /api/v1/mahasiswa. Untuk role mahasiswa, server hanya mengirim teman satu kelas.
-  static Future<List<Map<String, dynamic>>> temanSekelas() async {
+  static Future<JsonList> temanSekelas() async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
@@ -341,15 +333,13 @@ class ApiClient {
     }
     var data = json['data'];
     if (data is Map) {
-      // jaga-jaga kalau datanya dibungkus (misalnya paginasi)
       data = data['items'] ?? data['data'] ?? data['mahasiswa'];
     }
     if (data is! List) return [];
-    return data.whereType<Map<String, dynamic>>().toList();
+    return data.whereType<JsonMap>().toList();
   }
 
   // ---------- Ganti password ----------
-  // PUT /api/v1/akun/password
   static Future<void> gantiPassword(String lama, String baru, String konfirmasi) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
@@ -380,5 +370,348 @@ class ApiClient {
         res.statusCode,
       );
     }
+  }
+
+  // ---------- Integrasi Multi-API (samakan Matkul & Jadwal dengan Portal Web) ----------
+  static Future<JsonList> _ambilListEksternal(String pathAndQuery) async {
+    try {
+      final res = await _kirim(() => http.get(
+            Uri.parse('$baseUrl$pathAndQuery'),
+            headers: {'Accept': 'application/json'},
+          ));
+      if (res.statusCode != 200) return [];
+      final raw = jsonDecode(res.body);
+      final isi = raw is Map ? (raw.containsKey('data') ? raw['data'] : raw) : raw;
+      if (isi is List) return isi.whereType<JsonMap>().toList();
+      if (isi is Map) {
+        final sub = isi['items'] ?? isi['data'];
+        if (sub is List) return sub.whereType<JsonMap>().toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static String _kunciNama(dynamic t) =>
+      (t ?? '').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  static String _kunciMatkul(dynamic t) => _kunciNama(t)
+      .replaceAll('praktikum', 'praktik')
+      .replaceAll('database', 'basisdata');
+
+  static List<String> _kataNama(dynamic t) => (t ?? '')
+      .toString()
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  static bool _dosenKosong(dynamic t) {
+    final k = _kunciNama(t);
+    return k.isEmpty || const {'null', 'undefined', 'na', 'nan'}.contains(k);
+  }
+
+  static bool _adaGelar(dynamic n) => RegExp(r'[,.]').hasMatch((n ?? '').toString());
+
+  static String _rapikanNama(dynamic n) => (n ?? '')
+      .toString()
+      .replaceAll(RegExp(r'\s*,\s*'), ', ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  static bool _namaCocok(String nama, List<String> kunci) {
+    final kata = _kataNama(nama);
+    return kunci.every((k) => kata.contains(k));
+  }
+
+  static const _matkulSem5 = [
+    'Praktik Grafika Komputer',
+    'Rekayasa Perangkat Lunak',
+    'Aplikasi Mobile',
+    'Praktik Aplikasi Mobile',
+    'Interaksi Manusia dan Komputer',
+    'Data Mining',
+    'Manajemen Basis Data Client Server',
+    'Praktik Manajemen Basis Data Client Server',
+  ];
+
+  static const _dosenResmiSem5 = <String, List<String>>{
+    'TRPL 5A': ['MFJ', 'CTU', 'GUN', 'GUN', 'AHN', 'PWP', 'DNS', 'DNS'],
+    'TRPL 5B': ['MFJ', 'CTU', 'ISL', 'ISL', 'VDT', 'LIA', 'DNS', 'DNS'],
+    'TRPL 5C': ['MFJ', 'CTU', 'GUN', 'GUN', 'VDT', 'STI', 'DAT', 'DAT'],
+    'TRPL 5D': ['MFJ', 'CTU', 'GUN', 'GUN', 'AHN', 'PWP', 'DAT', 'DAT'],
+    'TRPL 5E': ['MFJ', 'CTU', 'GUN', 'GUN', 'AHN', 'PWP', 'DAT', 'DAT'],
+  };
+
+  static const _kodeRoster = <String, JsonMap>{
+    'MFJ': {'kodeApi': 'D016', 'kunci': ['miftahul']},
+    'CTU': {'kodeApi': '', 'kunci': ['utari']},
+    'GUN': {'kodeApi': 'D010', 'kunci': ['gunawan']},
+    'ISL': {'kodeApi': 'D014', 'kunci': ['ismael']},
+    'VDT': {'kodeApi': 'D022', 'kunci': ['tasril']},
+    'AHN': {'kodeApi': 'D004', 'kunci': ['arif', 'nababan']},
+    'PWP': {'kodeApi': 'D018', 'kunci': ['purwa']},
+    'DNS': {'kodeApi': 'D007', 'kunci': ['sanjaya']},
+    'DAT': {'kodeApi': 'D026', 'kunci': ['devanta']},
+    'STI': {'kodeApi': 'D019', 'kunci': ['prayudani']},
+    'LIA': {'kodeApi': 'D024', 'kunci': ['yulia']},
+  };
+
+  static Future<String> _selesaikanKodeRoster(
+    String kode,
+    JsonList dosenK4,
+    Future<StringMapList> Function() ambilK2,
+  ) async {
+    final info = _kodeRoster[kode];
+    if (info == null) return kode;
+    final hint = (info['kodeApi'] ?? '').toString().toUpperCase();
+    final kunci = List<String>.from(info['kunci'] as List);
+
+    String namaDari(JsonMap d) => (d['nama'] ?? d['nama_dosen'] ?? '').toString().trim();
+    String kodeDari(JsonMap d) => (d['kode_dosen'] ?? d['kode'] ?? '').toString().toUpperCase();
+
+    JsonMap? k4;
+    if (hint.isNotEmpty) {
+      for (final d in dosenK4) {
+        if (kodeDari(d) == hint && _namaCocok(namaDari(d), kunci)) {
+          k4 = d;
+          break;
+        }
+      }
+    }
+    if (k4 == null) {
+      final hits = dosenK4.where((d) => _namaCocok(namaDari(d), kunci)).toList();
+      if (hits.length == 1) k4 = hits.first;
+    }
+    if (k4 != null && _adaGelar(namaDari(k4))) {
+      return _rapikanNama(namaDari(k4));
+    }
+
+    final k2 = await ambilK2();
+    StringMap? r2;
+    if (hint.isNotEmpty) {
+      for (final d in k2) {
+        if (d['kode'] == hint && _namaCocok(d['nama'] ?? '', kunci)) {
+          r2 = d;
+          break;
+        }
+      }
+    }
+    if (r2 == null) {
+      for (final d in k2) {
+        if (_namaCocok(d['nama'] ?? '', kunci) && _adaGelar(d['nama'])) {
+          r2 = d;
+          break;
+        }
+      }
+    }
+    if (r2 != null && _adaGelar(r2['nama'])) {
+      return _rapikanNama(r2['nama']);
+    }
+
+    if (k4 != null) return _rapikanNama(namaDari(k4));
+    return '$kode (belum ada di API Dosen)';
+  }
+
+  static Map<String, int> _hitungSksDariJadwal(JsonList rows) {
+    final peta = <String, int>{};
+    for (final r in rows) {
+      final status = (r['status_jadwal'] ?? r['status'] ?? 'aktif').toString().toLowerCase();
+      if (status != 'aktif') continue;
+      final kunci = _kunciMatkul(r['nama_matkul'] ?? r['matkul']);
+      final slot = num.tryParse('${r['jumlah_slot'] ?? r['slot'] ?? 0}')?.toInt() ?? 0;
+      if (kunci.isEmpty || slot <= 0) continue;
+      peta[kunci] = (peta[kunci] ?? 0) + slot;
+    }
+    return peta;
+  }
+
+  /// Mata kuliah terintegrasi (API Matkul K3 + Roster/Dosen K4 + SKS dari K2), sama seperti Portal Web.
+  static Future<JsonList> matkulTerintegrasi(String kelas) async {
+    final m = RegExp(r'(\d)').firstMatch(kelas);
+    if (m == null) {
+      throw ApiException('Semester tidak bisa ditentukan dari kelas "$kelas".');
+    }
+    final semester = int.parse(m.group(1)!);
+
+    final hasilAwal = await Future.wait([
+      matkul(semester),
+      _ambilListEksternal('/api-jadwal-dosen.php?path=jadwal&kelas=${Uri.encodeQueryComponent(kelas)}'),
+      _ambilListEksternal('/api-dosen.php'),
+      _ambilListEksternal('/api-jadwal-dosen.php?path=mata-kuliah'),
+    ]);
+
+    final daftar = hasilAwal[0].map((e) => JsonMap.from(e)).toList();
+    final jadwalKelasK2 = hasilAwal[1];
+    final dosenK4 = hasilAwal[2];
+    final mkK2 = hasilAwal[3];
+
+    // 1. Lengkapi Dosen Pengampu
+    List<String>? rosterKode;
+    for (final entry in _dosenResmiSem5.entries) {
+      if (_kunciNama(entry.key) == _kunciNama(kelas)) {
+        rosterKode = entry.value;
+        break;
+      }
+    }
+
+    if (rosterKode != null) {
+      final tabelRoster = <String, String>{};
+      for (var i = 0; i < _matkulSem5.length && i < rosterKode.length; i++) {
+        tabelRoster[_kunciNama(_matkulSem5[i])] = rosterKode[i];
+      }
+
+      StringMapList? cacheK2;
+      Future<StringMapList> ambilK2() async {
+        if (cacheK2 != null) return cacheK2!;
+        final unik = <String, String>{};
+        void tambah(dynamic k, dynamic n) {
+          final ks = (k ?? '').toString().toUpperCase().trim();
+          final ns = (n ?? '').toString().trim();
+          if (ks.isNotEmpty && ns.isNotEmpty && !unik.containsKey(ks)) unik[ks] = ns;
+        }
+
+        final rows = await _ambilListEksternal('/api-jadwal-dosen.php');
+        for (final r in rows) {
+          tambah(r['kode_dosen'] ?? r['kode'], r['nama_dosen'] ?? r['nama']);
+        }
+        if (unik.isEmpty && kelas.isNotEmpty) {
+          final pg = await _ambilListEksternal('/api-jadwal.php?kelas=${Uri.encodeQueryComponent(kelas)}');
+          for (final r in pg) {
+            tambah(r['kode_dosen'], r['nama_dosen']);
+          }
+        }
+        cacheK2 = unik.entries.map((e) => {'kode': e.key, 'nama': e.value}).toList();
+        return cacheK2!;
+      }
+
+      final cacheNama = <String, String>{};
+      for (final mk in daftar) {
+        final kode = tabelRoster[_kunciNama(mk['nama_matkul'])];
+        if (kode == null) continue;
+        cacheNama[kode] ??= await _selesaikanKodeRoster(kode, dosenK4, ambilK2);
+        mk['nama_dosen'] = cacheNama[kode];
+        mk['dosen'] = cacheNama[kode];
+      }
+    } else if (kelas.isNotEmpty) {
+      final pg = await _ambilListEksternal('/api-jadwal.php?kelas=${Uri.encodeQueryComponent(kelas)}');
+      final petaK4 = <String, String>{};
+      for (final d in dosenK4) {
+        final kd = (d['kode_dosen'] ?? d['kode'] ?? '').toString().toUpperCase();
+        final nm = (d['nama'] ?? d['nama_dosen'] ?? '').toString().trim();
+        if (kd.isNotEmpty && nm.isNotEmpty) petaK4[kd] = nm;
+      }
+      final petaPg = <String, List<String>>{};
+      for (final r in pg) {
+        final k = _kunciNama(r['nama_matkul']);
+        final kd = (r['kode_dosen'] ?? '').toString().toUpperCase();
+        final nm = _rapikanNama(petaK4[kd] ?? r['nama_dosen']);
+        if (k.isEmpty || nm.isEmpty) continue;
+        final list = petaPg.putIfAbsent(k, () => []);
+        if (!list.contains(nm)) list.add(nm);
+      }
+      for (final mk in daftar) {
+        if (!_dosenKosong(mk['nama_dosen'] ?? mk['dosen'])) continue;
+        final hits = petaPg[_kunciNama(mk['nama_matkul'])];
+        if (hits != null && hits.isNotEmpty) {
+          mk['nama_dosen'] = hits.join(', ');
+          mk['dosen'] = mk['nama_dosen'];
+        }
+      }
+    }
+
+    // 2. Lengkapi SKS dari K2 (/mata-kuliah lalu cadangan jumlah_slot jadwal kelas)
+    final daftarK2 = mkK2.map((o) {
+      int? angka(List<String> keys) {
+        for (final k in keys) {
+          final v = o[k];
+          if (v != null && '$v'.isNotEmpty) {
+            final parsed = num.tryParse('$v');
+            if (parsed != null) return parsed.toInt();
+          }
+        }
+        return null;
+      }
+
+      var sks = angka(['sks', 'jumlah_sks', 'sks_total', 'total_sks']);
+      if (sks == null) {
+        final t = angka(['sks_teori', 'teori']);
+        final p = angka(['sks_praktik', 'sks_praktikum', 'praktik', 'praktikum']);
+        if (t != null || p != null) sks = (t ?? 0) + (p ?? 0);
+      }
+      return <String, dynamic>{
+        'kode': (o['kode_matkul'] ?? o['kode_mk'] ?? o['kode'] ?? '').toString(),
+        'nama': (o['nama_matkul'] ?? o['nama_mk'] ?? o['nama'] ?? '').toString(),
+        'semester': angka(['semester', 'semester_kuliah']),
+        'sks': sks,
+      };
+    }).toList();
+
+    for (final mk in daftar) {
+      final kode = _kunciNama(mk['kode_matkul']);
+      final nama = _kunciMatkul(mk['nama_matkul']);
+      JsonMap? cocok;
+      if (kode.isNotEmpty) {
+        for (final r in daftarK2) {
+          if (r['sks'] != null && _kunciNama(r['kode']) == kode) {
+            cocok = r;
+            break;
+          }
+        }
+      }
+      if (cocok == null) {
+        for (final r in daftarK2) {
+          if (r['sks'] != null && _kunciMatkul(r['nama']) == nama) {
+            cocok = r;
+            break;
+          }
+        }
+      }
+      if (cocok != null) mk['sks'] = cocok['sks'];
+    }
+
+    final petaSlot = _hitungSksDariJadwal(jadwalKelasK2);
+    for (final mk in daftar) {
+      final sksSekarang = int.tryParse('${mk['sks'] ?? 0}') ?? 0;
+      if (sksSekarang <= 0) {
+        final slot = petaSlot[_kunciMatkul(mk['nama_matkul'])];
+        if (slot != null && slot > 0) mk['sks'] = slot;
+      }
+    }
+
+    return daftar;
+  }
+
+  /// Jadwal kuliah yang dosen, kode, dan SKS-nya sudah disamakan dengan tab Mata Kuliah.
+  static Future<JsonList> jadwalTerintegrasi(String kelas) async {
+    final rowsFuture = jadwal(kelas);
+    if (kelas.isEmpty) return rowsFuture;
+
+    final mkFuture = matkulTerintegrasi(kelas).catchError((_) => <JsonMap>[]);
+    final hasil = await Future.wait([rowsFuture, mkFuture]);
+
+    final rows = hasil[0].map((e) => JsonMap.from(e)).toList();
+    final daftarMk = hasil[1];
+    if (daftarMk.isEmpty) return rows;
+
+    final peta = <String, JsonMap>{};
+    for (final mk in daftarMk) {
+      peta[_kunciMatkul(mk['nama_matkul'])] = mk;
+    }
+
+    for (final s in rows) {
+      final mk = peta[_kunciMatkul(s['nama_matkul'] ?? s['matkul'])];
+      if (mk == null) continue;
+      final kode = (mk['kode_matkul'] ?? '').toString();
+      final sks = int.tryParse('${mk['sks'] ?? 0}') ?? 0;
+      final dosen = (mk['nama_dosen'] ?? mk['dosen'] ?? '').toString();
+
+      if (kode.isNotEmpty) s['kode_matkul'] = kode;
+      if (sks > 0) s['sks'] = sks;
+      if (!_dosenKosong(dosen)) {
+        s['nama_dosen'] = dosen;
+        s['dosen'] = dosen;
+      }
+    }
+    return rows;
   }
 }
