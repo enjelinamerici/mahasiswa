@@ -12,7 +12,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Portal Mahasiswa'), findsOneWidget);
-    expect(find.text('NIM/ Username'), findsOneWidget);
+     expect(find.text('NIM / Username'), findsOneWidget);
    
   });
 }

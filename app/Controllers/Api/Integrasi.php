@@ -13,7 +13,7 @@ class Integrasi extends BaseApi
     // kalau belum, pakai koneksi default.
     private function db()
     {
-        return env('database.integrasi.username')
+        return (env('database.integrasi.username') ?: env('database_integrasi_username'))
             ? \Config\Database::connect('integrasi')
             : \Config\Database::connect();
     }
