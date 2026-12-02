@@ -7,6 +7,8 @@ $routes->get('/', 'Home::index');
 
 $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
        $routes->post('auth/login', 'Auth::login', ['filter' => 'batasLogin']); 
+           // Preflight CORS: browser mengirim OPTIONS dulu sebelum request asli
+    $routes->options('(:any)', static function () {});
 
     // admin, operator, mahasiswa (role service TIDAK boleh membaca data lengkap)
     $routes->group('', ['filter' => 'jwt:admin,operator,mahasiswa'], static function ($routes) {
