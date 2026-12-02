@@ -51,12 +51,14 @@ class Mahasiswa extends BaseApi
         'genre_musik'     => ['genre_musik', 'mahasiswa_genre_musik', 'genre_musik_id'],
     ];
 
-    // GET /api/v1/mahasiswa?limit=10&page=1&kelas=TRPL 1A
+    // GET /api/v1/mahasiswa?limit=10&page=1&kelas=TRPL 1A&cari=sari
+    // cari = sebagian nama atau NIM (tidak peduli huruf besar/kecil)
     public function index()
     {
         $limit  = min(max((int) ($this->request->getGet('limit') ?? 10), 1), 100);
         $page   = max((int) ($this->request->getGet('page') ?? 1), 1);
         $kelas  = $this->request->getGet('kelas');
+        $cari   = trim((string) ($this->request->getGet('cari') ?? ''));
         $db     = \Config\Database::connect();
 
         // Role mahasiswa hanya boleh melihat teman sekelasnya sendiri
@@ -69,12 +71,19 @@ class Mahasiswa extends BaseApi
             }
         }
 
-        $where  = '';
+        $syarat = [];
         $param  = [];
         if ($kelas) {
-            $where   = 'WHERE kelas = ?';
-            $param[] = $kelas;
+            $syarat[] = 'kelas = ?';
+            $param[]  = $kelas;
         }
+        if ($cari !== '') {
+            $pola     = '%' . addcslashes($cari, '%_\\') . '%';
+            $syarat[] = '(nama ILIKE ? OR nim LIKE ?)';
+            $param[]  = $pola;
+            $param[]  = $pola;
+        }
+        $where = $syarat ? 'WHERE ' . implode(' AND ', $syarat) : '';
 
 
         $total = (int) $db->query(

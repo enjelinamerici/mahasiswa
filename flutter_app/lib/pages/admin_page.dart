@@ -24,6 +24,11 @@ class _AdminPageState extends State<AdminPage> {
   String? _error;
   String _role = '';
 
+  // Pencarian & filter kelas
+  final _cari = TextEditingController();
+  String? _kelas; // null = semua kelas
+  List<String> _daftarKelas = [];
+
   bool get _masihAda => _data.length < _total;
 
   @override
@@ -32,7 +37,25 @@ class _AdminPageState extends State<AdminPage> {
     ApiClient.role().then((r) {
       if (mounted) setState(() => _role = r ?? '');
     });
+    _muatKelas();
     _muatUlang();
+  }
+
+  /// Pilihan kelas untuk dropdown (GET /api/v1/kelas)
+  Future<void> _muatKelas() async {
+    try {
+      final daftar = await ApiClient.referensi('kelas');
+      if (!mounted) return;
+      setState(() => _daftarKelas = daftar.map((k) => '${k['kode'] ?? ''}').where((k) => k.isNotEmpty).toList());
+    } on ApiException {
+      // Tidak fatal: dropdown hanya berisi "Semua kelas"
+    }
+  }
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
   }
 
   Future<void> _muatUlang() async {
@@ -49,7 +72,12 @@ class _AdminPageState extends State<AdminPage> {
     if (_memuat) return;
     setState(() => _memuat = true);
     try {
-      final hasil = await ApiClient.daftarMahasiswa(page: _halaman + 1, limit: _perHalaman);
+      final hasil = await ApiClient.daftarMahasiswa(
+        page: _halaman + 1,
+        limit: _perHalaman,
+        kelas: _kelas,
+        cari: _cari.text,
+      );
       final items = (hasil['items'] as List? ?? []).whereType<Map<String, dynamic>>();
       if (!mounted) return;
       setState(() {
@@ -101,7 +129,12 @@ class _AdminPageState extends State<AdminPage> {
           IconButton(icon: const Icon(Icons.logout), tooltip: 'Keluar', onPressed: _keluar),
         ],
       ),
-      body: _isi(),
+      body: Column(
+        children: [
+          _penyaring(),
+          Expanded(child: _isi()),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _tambah,
         icon: const Icon(Icons.person_add),
@@ -110,10 +143,64 @@ class _AdminPageState extends State<AdminPage> {
     );
   }
 
+  /// Kotak cari (nama/NIM) + dropdown kelas, di atas daftar
+  Widget _penyaring() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: TextField(
+              controller: _cari,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _muatUlang(),
+              decoration: InputDecoration(
+                hintText: 'Cari nama atau NIM',
+                isDense: true,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _cari.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _cari.clear();
+                          _muatUlang();
+                        },
+                      ),
+              ),
+              onChanged: (_) => setState(() {}), // supaya tombol hapus muncul/hilang
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: DropdownButtonFormField<String?>(
+              value: _kelas,
+              isExpanded: true,
+              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('Semua kelas')),
+                for (final k in _daftarKelas) DropdownMenuItem<String?>(value: k, child: Text(k)),
+              ],
+              onChanged: (v) {
+                setState(() => _kelas = v);
+                _muatUlang();
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _isi() {
     if (_data.isEmpty && _memuat) return const Center(child: CircularProgressIndicator());
     if (_data.isEmpty && _error != null) return PesanError(pesan: _error!, ulangi: _muatUlang);
-    if (_data.isEmpty) return const Center(child: Text('Belum ada data mahasiswa.'));
+    if (_data.isEmpty) {
+      return const Center(child: Text('Tidak ada mahasiswa yang cocok dengan pencarian/filter.'));
+    }
 
     return RefreshIndicator(
       onRefresh: _muatUlang,

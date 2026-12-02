@@ -146,12 +146,19 @@ class ApiClient {
   }
 
   // ---------- Admin / operator: data mahasiswa ----------
-  static Future<JsonMap> daftarMahasiswa({int page = 1, int limit = 20}) async {
+  // GET /api/v1/mahasiswa?page=&limit=&kelas=&cari=  -> {items, total, page, limit}
+  static Future<JsonMap> daftarMahasiswa({int page = 1, int limit = 20, String? kelas, String? cari}) async {
     final token = await ApiClient.token();
     if (token == null) throw ApiException('Belum login.', 401);
 
+    final query = <String, String>{
+      'page': '$page',
+      'limit': '$limit',
+      if (kelas != null && kelas.isNotEmpty) 'kelas': kelas,
+      if (cari != null && cari.trim().isNotEmpty) 'cari': cari.trim(),
+    };
     final res = await _kirim(() => http.get(
-          Uri.parse('$baseUrl/api/v1/mahasiswa?page=$page&limit=$limit'),
+          Uri.parse('$baseUrl/api/v1/mahasiswa').replace(queryParameters: query),
           headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
         ));
     if (res.statusCode == 401) {
