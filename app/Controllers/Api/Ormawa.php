@@ -45,7 +45,9 @@ class Ormawa extends BaseApi
     }
 
     // GET /api/v1/ormawa/anggota?page=1&limit=100  (role admin, operator)
-    // Semua keanggotaan semua UKM, untuk tab Organisasi Mahasiswa di Web Admin.
+    // Semua keanggotaan semua organisasi, untuk tab Organisasi Mahasiswa di Web Admin.
+    // Tambahkan &trpl=1 untuk hanya mengambil anggota yang NIM-nya ada di data mahasiswa kita
+    // (sekalian diberi nama & kelas dari database kita), dipakai aplikasi Flutter.
     public function anggota()
     {
         try {
@@ -53,6 +55,10 @@ class Ormawa extends BaseApi
         } catch (\Throwable $e) {
             log_message('error', 'Integrasi Ormawa: ' . $e->getMessage());
             return $this->gagal('Data organisasi dari API Ormawa sedang tidak bisa diambil', 502);
+        }
+
+        if ($this->request->getGet('trpl') === '1') {
+            $semua = $this->hanyaMahasiswaKita($semua);
         }
 
         $limit = min(max((int) ($this->request->getGet('limit') ?? 100), 1), 200);
@@ -64,6 +70,37 @@ class Ormawa extends BaseApi
             'page'  => $page,
             'limit' => $limit,
         ]);
+    }
+
+    /** Saring anggota yang NIM-nya terdaftar di database kita, lalu lengkapi nama & kelas dari database kita. */
+    private function hanyaMahasiswaKita(array $semua): array
+    {
+        $nims = array_values(array_unique(array_filter(array_column($semua, 'nim'))));
+        if ($nims === []) {
+            return [];
+        }
+
+        $lokal = [];
+        // Binding array untuk IN (...) diisi aman oleh CodeIgniter
+        $rows  = \Config\Database::connect()->query(
+            'SELECT nim, nama, kelas FROM akademik.v_mahasiswa_publik WHERE nim IN ?',
+            [$nims]
+        )->getResultArray();
+        foreach ($rows as $r) {
+            $lokal[trim((string) $r['nim'])] = $r;
+        }
+
+        $hasil = [];
+        foreach ($semua as $a) {
+            $m = $lokal[$a['nim']] ?? null;
+            if ($m === null) {
+                continue;
+            }
+            $a['nama']  = $m['nama'];
+            $a['kelas'] = $m['kelas'];
+            $hasil[]    = $a;
+        }
+        return $hasil;
     }
 
     /** Gabungan anggota semua UKM dalam format yang rapi. */
