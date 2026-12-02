@@ -1,142 +1,162 @@
 # API Mahasiswa TRPL
 
-Web API data mahasiswa (CodeIgniter 4 + PostgreSQL/Neon) untuk proyek akhir Manajemen Database Client Server.
-Data ini juga dipakai kelompok lain (API Jadwal, API Dosen, API Mata Kuliah, API Organisasi Mahasiswa).
+Web API data mahasiswa D-4 TRPL Politeknik Negeri Medan untuk proyek akhir **Manajemen Database Client Server (PLMKB502)**.
+Satu Web API (CodeIgniter 4) menghubungkan **2 aplikasi client** (Web dan Mobile Flutter) ke **satu database server** (PostgreSQL di Neon).
+Data publiknya juga dipakai kelompok lain (API Jadwal, API Dosen, API Mata Kuliah, API Organisasi Mahasiswa).
+
+| | |
+|---|---|
+| **API & Web (online)** | https://mahasiswa.onrender.com |
+| **Base URL API** | `https://mahasiswa.onrender.com/api/v1` |
+| **Repository** | https://github.com/enjelinamerici/mahasiswa |
+| **DBMS** | PostgreSQL (Neon, server terpisah dari aplikasi), schema `akademik` |
+| **Web API** | CodeIgniter 4.7, PHP 8.3, JWT |
+| **App 1** | Web (Web Admin + Portal Mahasiswa) |
+| **App 2** | Mobile Flutter (`flutter_app/`) |
+
+Server Render versi gratis "tidur" saat tidak dipakai; request pertama bisa butuh ±1 menit.
+
+## Arsitektur
+
+```
+  App 1: Web (browser)            App 2: Flutter (Android)          API kelompok lain
+  / -> Web Admin / Portal         flutter_app/                      (Jadwal, Dosen, Matkul, Ormawa)
+           \                          |                                  |
+            \   HTTPS + JWT           |  HTTPS + JWT                     | HTTPS + JWT (akun svc_...)
+             v                        v                                  v
+        +-------------------------------------------------------------------+
+        |          Web API CodeIgniter 4  (/api/v1, Docker di Render)         |
+        |  JWT + role · rate limit login · CORS · validasi · JSON seragam    |
+        +-------------------------------------------------------------------+
+               | user DB: app_api                    | user DB: app_integrasi
+               | (CRUD tabel aplikasi)               | (hanya SELECT view publik)
+               v                                     v
+        +-------------------------------------------------------------------+
+        |     PostgreSQL (Neon) — schema akademik: tabel, view, function,     |
+        |     procedure, trigger (version + audit log), transaksi            |
+        +-------------------------------------------------------------------+
+```
+
+Kedua aplikasi **tidak pernah mengakses database langsung**; semua lewat Web API dan login lewat endpoint yang sama (`POST /api/v1/auth/login`).
 
 ## Aplikasi client
 
 | Aplikasi | Alamat | Pengguna | Fungsi |
 |---|---|---|---|
-| **App 1 – Web Admin** | `/web/login.html` | admin, operator | Kelola data semua mahasiswa: cari, detail, tambah, edit, pindah kelas, hapus (admin), **dashboard statistik** |
-| **App 2 – Portal Mahasiswa** | `/portal/login.html` | mahasiswa | Profil sendiri, edit sebagian data diri, ganti password, teman sekelas, jadwal & mata kuliah (API Jadwal), organisasi (API Ormawa) |
+| **App 1 – Web** | `https://mahasiswa.onrender.com/` (satu halaman login, diarahkan sesuai role) | admin, operator → **Web Admin**; mahasiswa → **Portal Mahasiswa** | Web Admin: cari & filter, detail, tambah, edit, pindah kelas, hapus (admin), statistik, organisasi mahasiswa. Portal: profil, edit data diri, ganti password, teman sekelas, jadwal, mata kuliah, organisasi |
+| **App 2 – Mobile Flutter** | `flutter_app/` (APK Android) | mahasiswa; admin/operator | Mahasiswa: profil, edit profil, ganti password, teman sekelas, jadwal, mata kuliah, organisasi. Admin/operator: daftar, detail, tambah, edit, hapus mahasiswa |
 
-Kedua aplikasi hanya mengakses data lewat Web API ini (tidak ada akses database langsung) dan login lewat endpoint yang sama (`POST /api/v1/auth/login`).
-Jadwal dan organisasi di Portal Mahasiswa diambil dari API kelompok lain; selama API mereka belum bisa diakses, portal menampilkan **data simulasi** yang diberi label jelas (lihat `public/portal/integrasi.js`).
+Alur lintas aplikasi: data yang ditambah/diubah admin di Web langsung tampil di Flutter, dan perubahan profil dari Flutter langsung tampil di Web Admin.
+Konflik update ditangani dengan kolom `version` (optimistic locking): jika data sudah diubah pihak lain, API menjawab `409`.
 
-## Instalasi
+## Instalasi (lokal)
 
+### 1. Database
+Jalankan script di folder `database/` berurutan di PostgreSQL/Neon (sebagai owner):
+
+| Script | Isi |
+|---|---|
+| `01_schema.sql` | Tabel, PK/FK/UNIQUE/CHECK, indeks |
+| `02_import_excel.py` | Impor data mahasiswa dari Excel |
+| `03_k2_objek_database.sql` | View, function, stored procedure, trigger (version & audit log) |
+| `04_k2_user_dan_hak_akses.sql` | User `app_api` dan `app_integrasi` + hak akses (ganti password contoh!) |
+| `05_k2_uji_untuk_demo.sql` | Query uji untuk demo (transaksi, rollback, hak akses) |
+| `06_akun_service_kelompok_lain.sql` | Akun `svc_...` untuk kelompok lain |
+| `07_lengkapi_view_detail.sql` | View detail mahasiswa |
+| `08_akun_mahasiswa.sql` | Akun login mahasiswa |
+| `09_statistik.sql` | View statistik |
+
+ERD: `database/erd_mahasiswa.pdf` · Normalisasi (1NF–3NF): `database/normalisasi_database.docx`
+
+### 2. Web API
 1. `composer install`
-2. Buat file `.env` di folder utama proyek, lalu isi:
+2. Buat file `.env` di folder utama (file ini **tidak** di-commit):
    ```
    CI_ENVIRONMENT = development
-   JWT_SECRET = isi_dengan_string_acak_panjang
+   JWT_SECRET = <string acak minimal 32 karakter>
 
    database.default.hostname = <host neon>
-   database.default.database = <nama database>
+   database.default.database = neondb
    database.default.username = app_api
    database.default.password = <password app_api>
    database.default.DBDriver = Postgre
+   database.default.port = 5432
 
-   # opsional, untuk endpoint integrasi (least privilege)
+   # endpoint /integrasi memakai user khusus (least privilege)
    database.integrasi.hostname = <host neon>
-   database.integrasi.database = <nama database>
+   database.integrasi.database = neondb
    database.integrasi.username = app_integrasi
    database.integrasi.password = <password app_integrasi>
+
+   # akun API Ormawa (untuk tab Organisasi)
+   ORMAWA_USERNAME = <username dari kelompok Ormawa>
+   ORMAWA_PASSWORD = <password dari kelompok Ormawa>
    ```
-3. Jalankan script di folder `database/` berurutan (01 → 09).
-4. `php spark serve`, lalu API tersedia di `http://localhost:8080/api/v1`.
+3. `php spark serve --host 127.0.0.1 --port 8085`
+4. Buka `http://127.0.0.1:8085/` (Web) atau panggil `http://127.0.0.1:8085/api/v1/...`.
 
-## Role dan hak akses
+Windows: jika muncul error SSL `curl error 60`, isi `curl.cainfo` dan `openssl.cafile` di `php.ini` dengan path `cacert.pem`.
 
-| Role | Dipakai oleh | Hak |
+### 3. App 2 – Flutter
+1. Pastikan Flutter SDK terpasang (`flutter doctor`). Di Windows aktifkan **Developer Mode**.
+2. Alamat API diatur di `flutter_app/lib/config.dart` (`baseUrl`, bawaan `https://mahasiswa.onrender.com`).
+3. Dari folder `flutter_app/`:
+   ```
+   flutter pub get
+   flutter test
+   flutter run
+   ```
+4. Build APK: `flutter build apk --release` → `flutter_app/build/app/outputs/flutter-apk/app-release.apk`.
+
+## Deploy (Render)
+
+Web API dan App 1 di-deploy sebagai **Docker** (`Dockerfile`) di Render; setiap merge ke `main` otomatis di-deploy.
+Isi variabel di **Environment** (nama memakai garis bawah, bukan titik):
+
+`CI_ENVIRONMENT=production`, `JWT_SECRET`, `database_default_hostname`, `database_default_database`, `database_default_username`, `database_default_password`, `database_default_DBDriver=Postgre`, `database_integrasi_hostname`, `database_integrasi_database`, `database_integrasi_username`, `database_integrasi_password`, `ORMAWA_USERNAME`, `ORMAWA_PASSWORD`.
+
+## Database server (K2)
+
+| User database | Dipakai oleh | Hak akses |
 |---|---|---|
-| `admin` | Admin akademik | Semua endpoint, termasuk hapus mahasiswa |
-| `operator` | Staf / operator | Lihat, tambah, ubah, pindah kelas (tidak bisa hapus) |
-| `mahasiswa` | Mahasiswa | Profil sendiri (lihat & ubah sebagian), ganti password, daftar **teman sekelas saja**; detail **hanya data dirinya sendiri** |
-| `service` | Kelompok lain | Hanya endpoint `/integrasi/...` (data publik, tanpa data pribadi) |
+| `app_api` | Web API utama (Web dan Flutter) | SELECT/INSERT/UPDATE/DELETE pada tabel aplikasi, view, function, procedure; **tidak bisa** DROP/ALTER |
+| `app_integrasi` | Endpoint `/integrasi` untuk kelompok lain | **Hanya SELECT** pada view publik (`v_mahasiswa_publik`, `v_rekap_per_kelas`) |
+| owner Neon | Admin database (membuat tabel, migrasi) | Penuh, **tidak dipakai aplikasi** |
 
-Request tanpa token → `401`. Role yang tidak punya hak → `403`.
+Objek database: view (`v_mahasiswa_publik`, `v_mahasiswa_detail`, `v_rekap_per_kelas`, `v_profil_statistik`), function & stored procedure, trigger penambah `version` dan pencatat `audit_log`.
+Tambah/ubah mahasiswa beserta data turunannya berjalan dalam **satu transaksi** (gagal di tengah → rollback).
 
-## Endpoint
+## Keamanan API (K4–K5)
 
-Semua response berformat `{ "status", "message", "data" }`.
+- Login JWT (berlaku 1 jam) + **role-based access** (`admin`, `operator`, `mahasiswa`, `service`): tanpa token `401`, role tanpa hak `403`.
+- **Rate limiting** login: maksimal 5 percobaan/menit per username (`429` + `Retry-After`).
+- Semua query memakai **prepared statement / query binding** (aman dari SQL injection).
+- **HTTPS** di Render; **CORS** hanya mengizinkan `https://mahasiswa.onrender.com` dan `localhost` (`app/Config/Cors.php`).
+- Semua input divalidasi (`422` dengan pesan per field); format response seragam `{status, message, data}`; di mode production error server tidak membocorkan detail.
+- Akun kelompok lain (`service`) hanya bisa membaca data publik lewat user database `app_integrasi`.
 
-| Method | Endpoint | Role |
+## Integrasi dengan API kelompok lain
+
+| Data | Sumber | Dipanggil lewat |
 |---|---|---|
-| POST | `/auth/login` (maks. 5 percobaan/menit per username) | semua (tanpa token) |
-| GET | `/mahasiswa?limit=&page=&kelas=` | admin, operator, mahasiswa (hanya kelasnya sendiri) |
-| GET | `/mahasiswa/{nim}` | admin, operator, mahasiswa (diri sendiri) |
-| POST | `/mahasiswa` | admin, operator |
-| PUT | `/mahasiswa/{nim}` (wajib kirim `version`) | admin, operator |
-| PATCH | `/mahasiswa/{nim}/kelas` | admin, operator |
-| DELETE | `/mahasiswa/{nim}` | admin |
-| GET | `/kelas`, `/agama`, `/suku` | admin, operator, mahasiswa |
-| GET | `/kelas/{id}/mahasiswa` | admin, operator, mahasiswa (hanya kelasnya sendiri) |
-| PUT | `/akun/password` | admin, operator, mahasiswa |
-| GET | `/profil` | mahasiswa |
-| PUT | `/profil` (wajib kirim `version`) | mahasiswa |
-| GET | `/statistik?kelas=&angkatan=` | admin, operator |
-| GET | `/statistik/mahasiswa?kategori=&nilai=&kelas=&angkatan=` | admin, operator |
-| GET | `/integrasi/kelas` | service, admin |
-| GET | `/integrasi/mahasiswa?nama=&kelas=&angkatan=&status=&limit=&page=` | service, admin |
-| GET | `/integrasi/mahasiswa/{nim}` | service, admin |
-| GET | `/integrasi/rekap` | service, admin |
+| Jadwal kuliah | API Jadwal | `public/api-jadwal.php`, `public/api-jadwal-dosen.php` |
+| Dosen | API Dosen | `public/api-dosen.php` |
+| Mata kuliah | API Mata Kuliah | `public/api-matkul.php` |
+| Organisasi mahasiswa (UKM, LPM, HMPS, BEM, DPM) | API Ormawa | `GET /api/v1/ormawa/saya`, `GET /api/v1/ormawa/anggota` |
 
-## Untuk kelompok lain
+Panduan untuk kelompok lain yang memakai data kami: `docs/PANDUAN_INTEGRASI.md`.
 
-1. Minta username/password akun service ke kelompok kami (`svc_jadwal`, `svc_dosen`, `svc_matkul`, `svc_ormawa`).
-2. `POST /api/v1/auth/login` → ambil `data.token`.
-3. Kirim header `Authorization: Bearer <token>` ke endpoint `/api/v1/integrasi/...`.
-4. Token berlaku 1 jam. Jika mendapat `401`, login ulang.
+## Dokumentasi API
 
-Field yang dibagikan: `nim, nama, jenis_kelamin, email, kelas, angkatan, status_akademik`.
+Postman collection: `docs/postman/API_Mahasiswa.postman_collection.json` (Import di Postman → isi **Current value** variabel password).
+Berisi skenario uji: login tiap role, CRUD, `401/403/404/409/422/429`, uji SQL injection, integrasi.
 
+## Tim
 
-## Tambah / ubah mahasiswa beserta data turunan
-
-`POST /mahasiswa` dan `PUT /mahasiswa/{nim}` juga menerima field opsional berikut.
-Semuanya disimpan **dalam satu transaksi**: jika satu bagian gagal, seluruh perubahan dibatalkan (rollback).
-
-| Field | Contoh | Keterangan |
-|---|---|---|
-| `alamat_ktp`, `alamat_domisili` | `"Jl. Sutomo No. 109"` | `""` saat ubah = hapus alamat |
-| `nama_orang_tua` | `"BONAR SITANGGANG"` | wajib jika mengisi no. telepon/alamat orang tua |
-| `no_telepon_orang_tua` | `"081300008300"` | 10–14 digit |
-| `alamat_orang_tua` | `"Jl. Sutomo No. 109"` | |
-| `minat_bakat`, `keahlian`, `bahasa`, `hobi`, `makanan_favorit`, `genre_musik` | `["Membaca", "Futsal"]` atau `"Membaca, Futsal"` | saat ubah, isi lama diganti seluruhnya; `[]` = kosongkan |
-
-Contoh:
-```json
-{
-  "nim": "2605189001", "nama": "UJI", "jenis_kelamin": "L",
-  "email": "uji@students.polmed.ac.id", "kelas_id": 1, "angkatan": 2026,
-  "status_akademik": "Aktif", "tempat_lahir": "Medan", "tanggal_lahir": "2008-01-01", "agama_id": 1,
-  "alamat_ktp": "Jl. Contoh 1", "nama_orang_tua": "PAK UJI", "hobi": ["Renang", "Catur"]
-}
-```
-
-Web admin tersedia di `/web/login.html` (login sebagai admin atau operator untuk tambah/ubah, admin untuk hapus).
-Mahasiswa yang ditambahkan lewat API otomatis dibuatkan akun login (username = NIM, password awal = tanggal lahir `DDMMYYYY`); saat mahasiswa dihapus, akunnya dinonaktifkan.
-
-## Akun mahasiswa & Portal Mahasiswa
-
-- Login: `POST /auth/login` dengan `{"username": "<NIM>", "password": "<DDMMYYYY>"}`.
-  Response berisi `role` dan `password_awal` (`true` jika masih memakai tanggal lahir → portal mengingatkan untuk menggantinya).
-- `GET /profil` → biodata lengkap milik sendiri (NIM diambil dari token, bukan dari URL).
-- `PUT /profil` → mahasiswa boleh mengubah data pribadi, kontak, alamat, orang tua, dan minat: `jenis_kelamin`, `tempat_lahir`, `tanggal_lahir`, `agama_id`, `suku_id`, `no_telepon`, `cita_cita`, `alamat_ktp`, `alamat_domisili`, `nama_orang_tua`, `no_telepon_orang_tua`, `alamat_orang_tua`, `keahlian`, `minat_bakat`, `bahasa`, `hobi`, `makanan_favorit`, `genre_musik`.
-  Data akademik resmi (`nim`, `nama`, `kelas_id`, `angkatan`, `status_akademik`, `email`) ditolak `422`. Wajib mengirim `version`; jika data sudah diubah admin → `409`.
-  Perubahan langsung terlihat di Web Admin dan ikut dihitung di statistik.
-- `PUT /akun/password` → `{"password_lama": "...", "password_baru": "...", "konfirmasi_password": "..."}` (password baru minimal 8 karakter).
-
-Contoh ubah profil:
-```json
-{ "version": 3, "no_telepon": "081234567890", "hobi": ["Membaca", "Futsal"], "alamat_domisili": "Jl. Kos No. 5" }
-```
-
-
-## Statistik (Web Admin → tab Statistik)
-
-Dihitung dari view `v_profil_statistik` (`database/09_statistik.sql`). Kota/kabupaten diambil dari alamat berformat `Jl. ..., Kec. ..., Kota/Kab. ..., Provinsi`.
-
-| Statistik | Cara menghitung |
-|---|---|
-| Asal daerah | kota/kab. dari alamat **KTP** |
-| Kota domisili | kota/kab. dari alamat **domisili** |
-| Merantau | kota domisili ≠ kota asal (KTP) |
-| Tidak tinggal bersama orang tua | alamat domisili ≠ alamat orang tua (huruf besar-kecil, spasi & tanda baca diabaikan) |
-| Cita-cita | dikelompokkan tanpa membedakan huruf besar-kecil, dengan persentase |
-| Hobi, minat & bakat, keahlian, bahasa, makanan, genre musik | 10 terbanyak (satu mahasiswa bisa punya beberapa) |
-| Kelas, angkatan, jenis kelamin, agama, suku, status | jumlah & persentase |
-
-`GET /statistik/mahasiswa?kategori=<kategori>&nilai=<nilai>` mengembalikan daftar mahasiswa di balik satu angka, contoh
-`kategori=tinggal_bersama_ortu&nilai=tidak`, `kategori=kota_asal&nilai=Kota Tebing Tinggi`, `kategori=hobi&nilai=Futsal`.
+| No | NIM | Nama | Peran utama |
+|---|---|---|---|
+| 1 | 2405181042 | Enjelina Merici | API + DB: Web API CI4 (JWT, role, CRUD, transaksi), objek & user database, App 1 (Web Admin, Portal, satu login), deploy Render |
+| 2 | 2405181132 | Alya Hakiki | DB + App 1: ERD & normalisasi, integrasi API Ormawa di Web Admin, dokumentasi integrasi |
+| 3 | 2405181112 | Hana Nabila | App 2: koneksi Flutter ke API, edit profil, mode admin (daftar, detail, hapus) |
+| 4 | 2405181127 | Putri Mashita | App 2: kerangka & struktur Flutter, desain UI, halaman jadwal & organisasi |
+| 5 | 2405181097 | Wafiq Syafina Raihardi | App 2 + integrasi: teman sekelas, ganti password, form tambah/edit mahasiswa, proxy API Jadwal & Dosen |
