@@ -257,16 +257,19 @@ class Mahasiswa extends BaseApi
     }
 
     // PATCH /api/v1/mahasiswa/{nim}/kelas
-    public function pindahKelas($nim = null)
+        public function pindahKelas($nim = null)
     {
         if (! $this->nimValid($nim)) {
             return $this->gagal('NIM harus 10 digit angka', 422);
         }
         $data = $this->body();
         $v = \Config\Services::validation();
-        $v->setRules(['kelas_id' => 'required|is_natural_no_zero']);
+        $v->setRules([
+            'kelas_id' => 'required|is_natural_no_zero',
+            'version'  => 'required|is_natural_no_zero',
+        ]);
         if ($data === null || ! $v->run($data)) {
-            return $this->gagal('Data tidak valid', 422, $v->getErrors() ?: ['kelas_id' => 'kelas_id wajib diisi']);
+            return $this->gagal('Data tidak valid', 422, $v->getErrors() ?: ['kelas_id' => 'kelas_id dan version wajib diisi']);
         }
 
         try {
@@ -274,9 +277,15 @@ class Mahasiswa extends BaseApi
             if (! $db->query('SELECT 1 FROM akademik.kelas WHERE id = ?', [(int) $data['kelas_id']])->getRowArray()) {
                 return $this->gagal('Kelas tidak ditemukan', 404);
             }
-            $db->query('UPDATE akademik.mahasiswa SET kelas_id = ?, updated_at = now() WHERE nim = ?', [(int) $data['kelas_id'], $nim]);
+            $db->query(
+                'UPDATE akademik.mahasiswa SET kelas_id = ?, updated_at = now() WHERE nim = ? AND version = ?',
+                [(int) $data['kelas_id'], $nim, (int) $data['version']]
+            );
             if ($db->affectedRows() === 0) {
-                return $this->gagal('Mahasiswa tidak ditemukan', 404);
+                if (! $this->ambil($nim)) {
+                    return $this->gagal('Mahasiswa tidak ditemukan', 404);
+                }
+                return $this->gagal('Data sudah diubah pengguna lain, muat ulang lalu coba lagi', 409);
             }
             return $this->sukses($this->ambil($nim), 'Kelas mahasiswa berhasil dipindah');
         } catch (\Throwable $e) {

@@ -316,8 +316,11 @@
   }
 
   // ---------- PINDAH KELAS ----------
-  async function formPindahKelas(nim, kelasSekarang) {
+    async function formPindahKelas(nim, kelasSekarang) {
     await muatReferensi();
+    const detail = await kirim('GET', '/mahasiswa/' + encodeURIComponent(nim));
+    if (detail.kode !== 200) { alert('Gagal memuat data mahasiswa.'); return; }
+    const versiAwal = Number(detail.json.data.version);
     const kelasOpsi = ref.kelas.map((k) => ({ value: k.id, label: k.kode }));
     const idSekarang = (ref.kelas.find((k) => k.kode === kelasSekarang) || {}).id;
     bukaForm('Pindah Kelas', 'NIM ' + nim + ' • kelas sekarang ' + (kelasSekarang || '-'), [
@@ -326,6 +329,7 @@
     ], async () => {
       const data = bacaForm();
       if (data.kelas_id === idSekarang) { pesan('Pilih kelas yang berbeda dari kelas sekarang.', 'err'); return; }
+      data.version = versiAwal;
       const hasil = await kirim('PATCH', '/mahasiswa/' + encodeURIComponent(nim) + '/kelas', data);
       if (hasil.kode === 200) {
         tutupForm();
@@ -336,7 +340,6 @@
       }
     });
   }
-
   // ---------- HAPUS ----------
   async function hapus(nim, nama) {
     const ok = confirm('Hapus mahasiswa ' + (nama || nim) + ' (NIM ' + nim + ')?\n\n' +
